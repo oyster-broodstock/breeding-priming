@@ -1,0 +1,7 @@
+sensor_id,cal_date,phase,parameter,standard_value,sensor_reading,standard_lot,pass
+ARS-EXO2-02,2027-08-01,pre,ph_total,7.0,7.02,STD-MOCK-001,TRUE
+ARS-EXO2-02,2027-08-01,pre,sal_psu,35.0,35.08,STD-MOCK-001,TRUE
+ARS-EXO2-02,2027-08-01,pre,do_pct_sat,100.0,100.37,STD-MOCK-001,TRUE
+ARS-EXO2-02,2027-08-05,post,ph_total,7.0,6.99,STD-MOCK-001,TRUE
+ARS-EXO2-02,2027-08-05,post,sal_psu,35.0,34.74,STD-MOCK-001,TRUE
+ARS-EXO2-02,2027-08-05,post,do_pct_sat,100.0,100.23,STD-MOCK-001,TRUE

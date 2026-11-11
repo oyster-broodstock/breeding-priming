@@ -1,0 +1,5 @@
+priming_event_id,conditioning_tank_id,priming_treatment,exposure_number,start_datetime,duration_h,agent,agent_conc,agent_lot,target_temp_c,target_salinity_psu,target_ph_total,measured_temp_c,measured_salinity_psu,qc_flag,notes
+TAMU-PE0001,TAMU-T02,LOWSAL,1,2027-03-01T09:00:00-05:00,2,none,NA,NA,34,2,NA,33.8,2.5,1,MOCK DATA
+TAMU-PE0002,TAMU-T02,LOWSAL,2,2027-03-08T09:00:00-05:00,2,none,NA,NA,34,2,NA,34.4,2.1,1,MOCK DATA
+TAMU-PE0003,TAMU-T02,LOWSAL,3,2027-03-15T09:00:00-05:00,2,none,NA,NA,34,2,NA,34.2,2.1,1,MOCK DATA
+TAMU-PE0004,TAMU-T02,LOWSAL,4,2027-03-22T09:00:00-05:00,2,none,NA,NA,34,2,NA,33.8,2.2,1,MOCK DATA

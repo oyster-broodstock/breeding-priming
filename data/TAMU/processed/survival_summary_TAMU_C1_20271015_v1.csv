@@ -1,0 +1,5 @@
+site_id,family_id,priming_treatment,months_post_spawn,n_units,mean_survival_prop,pipeline_version
+GULF-CCB,C1-TAMU-F001,CTRL,6,2,0.577,survival v0.1.0-mock
+GULF-CCB,C1-TAMU-F002,LOWSAL,6,2,0.731,survival v0.1.0-mock
+GULF-P02,C1-TAMU-F001,CTRL,6,2,0.665,survival v0.1.0-mock
+GULF-P02,C1-TAMU-F002,LOWSAL,6,2,0.785,survival v0.1.0-mock
