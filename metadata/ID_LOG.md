@@ -1,6 +1,6 @@
 # ID log
 
-_Rebuilt by `pipeline/id_log.Rmd` on 20261204 from every upload in the repo. Don't edit by hand._
+_Rebuilt by `pipeline/id_log.Rmd` on 20261205 from every upload in the repo. Don't edit by hand._
 
 Before giving out new IDs, take the **next free** number of the series and count up. IDs are never reused, even for an animal that died or a unit that was lost.
 The ID patterns are in `metadata/id_scheme.csv`.
