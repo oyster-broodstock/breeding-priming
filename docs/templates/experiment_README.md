@@ -38,7 +38,7 @@ Which loggers and meters are at which sites, how often they are downloaded and c
 
 | folder | what is in it |
 |---|---|
-| `raw/breeding/` | `breeding_<EXPERIMENT_ID>_v<n>.xlsx` (newest version is used) |
+| `raw/breeding/` | `breeding_<EXPERIMENT_ID>.xlsx` (one for the whole cycle, updated as it goes) |
 | `raw/field/` | `field_<EXPERIMENT_ID>_<YYYYMMDD>.xlsx`, one per field day |
 | `raw/env/` | logger exports and `env_<EXPERIMENT_ID>_<YYYYMMDD>.xlsx`, one per download trip |
 | `raw/priming/` | `priming_<EXPERIMENT_ID>_<trial_id>.xlsx`, one per trial, and the daily logs and data sheets (`<trial_id>_...`) |

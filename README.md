@@ -21,7 +21,7 @@ Your folder: `data/<your node>/C1-<your node>-breeding/raw/<folder>/`, e.g. `dat
 
 | Folder | What goes in it | Name it |
 |---|---|---|
-| `breeding/` | Broodstock, families (crosses), tagged oysters, EBVs | `breeding_C1-VIMS-breeding_v1.xlsx` (next time `_v2` …) |
+| `breeding/` | Broodstock, families (crosses), tagged oysters, EBVs | `breeding_C1-VIMS-breeding.xlsx` (one for the whole cycle: add rows and upload it again) |
 | `field/` | Bags/cages put out, survival counts, shell measurements | `field_C1-VIMS-breeding_20271019.xlsx` (the field day) |
 | `env/` | Logger files as exported, plus the env workbook (where each logger was, readings by hand, calibrations) | `env_C1-VIMS-breeding_20271019.xlsx` (the download day); logger files keep any name |
 | `priming/` | The priming workbook for each trial, plus your own daily logs or data sheets **as they are** (Word, Excel) | `priming_C1-VIMS-breeding_VIMS-PT002.xlsx`; your files start with the trial ID: `VIMS-PT002_daily_log_20261201.docx` |

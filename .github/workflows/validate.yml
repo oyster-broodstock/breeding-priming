@@ -45,8 +45,6 @@ jobs:
         id: validator
         if: always()
         env:
-          # A maintainer can add the 'raw-change-approved' label to a PR to allow an exceptional change to already-committed raw files
-          ALLOW_RAW_CHANGES: ${{ contains(github.event.pull_request.labels.*.name, 'raw-change-approved') }}
           BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |

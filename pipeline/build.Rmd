@@ -14,7 +14,7 @@ This notebook turns what people upload into each experiment's `raw/` folders int
 
 ```
 data/<NODE>/<EXPERIMENT_ID>/raw/
-  breeding/   breeding_<EXP>_v<n>.xlsx         Broodstock, Families, Animals, EBV           → broodstock, families, animals, ebv
+  breeding/   breeding_<EXP>.xlsx              Broodstock, Families, Animals, EBV           → broodstock, families, animals, ebv
   field/      field_<EXP>_<YYYYMMDD>.xlsx      Units, Counts, Measurements                  → deployment_units, field_survival, measurements
   env/        env_<EXP>_<YYYYMMDD>.xlsx        Deployments (+ the logger files), Handheld, Calibration
                                                                                              → sensor_deployments, env_timeseries, sensor_calibration

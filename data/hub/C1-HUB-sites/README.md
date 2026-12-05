@@ -14,7 +14,7 @@ The shared list of Oyster CAP sites (hatcheries, nurseries, field grow-out sites
 
 | folder | what is in it |
 |---|---|
-| `raw/sites/` | `sites_C1-HUB-sites_<YYYYMMDD>_v<n>.csv`: the newest version is the current list |
+| `raw/sites/` | `sites_C1-HUB-sites_20271015_v1.csv`: the current list (edit it in place) |
 | `processed/` | the current list, copied by `pipeline/build.Rmd` |
 
 Exact coordinates (`lat_dd`, `lon_dd`) and partner codes are restricted: they stay `NA` here and are kept on Drive. Public coordinates are rounded (`lat_public`, `lon_public`).

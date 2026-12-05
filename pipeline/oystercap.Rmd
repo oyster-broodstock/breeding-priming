@@ -196,7 +196,7 @@ utc_z <- function(p) format(p, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
 data/VIMS/C1-VIMS-breeding/
 ├── README.md
 ├── raw/
-│   ├── breeding/   breeding_C1-VIMS-breeding_v2.xlsx
+│   ├── breeding/   breeding_C1-VIMS-breeding.xlsx
 │   ├── field/      field_C1-VIMS-breeding_20271019.xlsx ...
 │   ├── env/        VIMS-HOBO03_20271019.csv  env_C1-VIMS-breeding_20271019.xlsx
 │   └── priming/    priming_C1-VIMS-breeding_VIMS-PT002.xlsx  VIMS-PT002_daily_log_20261201.docx ...

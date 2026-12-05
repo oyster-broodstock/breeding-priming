@@ -35,9 +35,9 @@ OUT = os.path.join(ROOT, "docs", "templates")
 
 # workbook -> (raw/ subfolder, file name, what it is for, [(tab, table)])
 WORKBOOKS = {
-    "breeding": ("breeding", "breeding_<EXPERIMENT_ID>_v<n>.xlsx",
+    "breeding": ("breeding", "breeding_<EXPERIMENT_ID>.xlsx",
                  "Parents, crosses, tagged offspring and breeding values. One workbook per cycle: add rows as "
-                 "the cycle goes on and upload the whole workbook again as the next version (_v2, _v3 ...).",
+                 "the cycle goes on and upload it again with the same name (it replaces the old one).",
                  [("Broodstock", "broodstock"), ("Families", "families"), ("Animals", "animals"), ("EBV", "ebv")]),
     "field": ("field", "field_<EXPERIMENT_ID>_<YYYYMMDD>.xlsx",
               "Field grow-out: the units (bags, baskets, cages) when they are deployed, then survival counts and "
@@ -202,8 +202,8 @@ def main():
             ("4. Numbers only in number columns: no units, no symbols. Leave a cell empty for not measured.", False),
             ("5. Codes (sites, priming treatments, gear ...) come from the drop-down lists. IDs follow "
              "metadata/ID_LOG.md (next free numbers are listed there).", False),
-            ("6. To correct an uploaded workbook, upload the whole workbook again with _v2 (then _v3 ...) at the end "
-             "of the name. Never edit an uploaded file.", False),
+            ("6. To correct or add to an uploaded workbook, upload it again with the same name: it replaces the "
+             "old one, and GitHub keeps every earlier version.", False),
             ("", False),
             ("Help: docs/upload_guide.md (how to upload) and docs/data_types.md (every tab and column) in the breeding-priming repository.", False),
             ("", False),

@@ -22,7 +22,7 @@ Mock Cycle 1 data for ARS: broodstock, crosses and EBVs, field deployment with s
 
 | folder | what is in it |
 |---|---|
-| `raw/breeding/` | `breeding_C1-ARS-breeding_v1.xlsx`: Broodstock, Families, Animals and EBV tabs |
+| `raw/breeding/` | `breeding_C1-ARS-breeding.xlsx`: Broodstock, Families, Animals and EBV tabs |
 | `raw/field/` | one `field_C1-ARS-breeding_<YYYYMMDD>.xlsx` per field day: deployment, then counts and measurements |
 | `raw/env/` | the YSI EXO export (and, at VIMS, a HOBO export) with `env_C1-ARS-breeding_<YYYYMMDD>.xlsx` |
 | `raw/priming/` | `priming_C1-ARS-breeding_ARS-PT001.xlsx`: the cycle's broodstock priming (Trial, Tanks, Priming events). At VIMS and ARS also trial PT002, a temperature test whose daily records are the node's own files: VIMS Word daily logs (`VIMS-PT002_daily_log_<date>.docx`, mock values in the VIMS form) and the ARS data sheet (`ARS-PT002_...xlsx`, the example file from ARS) |
