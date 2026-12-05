@@ -3,4 +3,4 @@ workbook_version: v0.1
 workbook_sha256_12: 70b10fa819de
 amendments: metadata/dictionary_amendments.csv
 synced_from: predictive-phenotyping (commit unknown)
-breeding_amendments: metadata/breeding_amendments.csv (41 applied)
+breeding_amendments: metadata/breeding_amendments.csv (93 applied)

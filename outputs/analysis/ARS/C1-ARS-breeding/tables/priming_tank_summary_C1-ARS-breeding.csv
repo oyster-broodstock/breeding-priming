@@ -1,0 +1,9 @@
+trial_id,tank_id,priming_treatment,target_temp_c,days_recorded,readings,mean_temp_c,min_temp_c,max_temp_c,mean_minus_target,readings_off_by_2C,hours_in_tank,dead,days_with_mortality
+ARS-PT002,20-A,NA,20,1,2,20.25,20,20.5,0.25,0,0,0,0
+ARS-PT002,20-B,NA,20,1,2,20.25,20,20.5,0.25,0,0,0,0
+ARS-PT002,25-A,NA,25,1,2,25.25,25,25.5,0.25,0,0,0,0
+ARS-PT002,25-B,NA,25,1,2,25,25,25,0,0,0,0,0
+ARS-PT002,30-A,NA,30,1,2,29,28,30,-1,0,0,0,0
+ARS-PT002,30-B,NA,30,1,2,29.75,29.5,30,-0.25,0,0,0,0
+ARS-PT002,35-A,NA,35,1,2,31.5,31,32,-3.5,2,0,0,0
+ARS-PT002,35-B,NA,35,1,2,31.5,31.5,31.5,-3.5,2,0,0,0

@@ -1,0 +1,3 @@
+trial_id,title,animals,start_date,end_date,mortality_definition,protocol,qc_flag,notes
+ARS-PT001,Cycle 1 broodstock priming in conditioning (MOCK),18 broodstock in 3 conditioning tanks,2027-03-29,2027-04-19,NA,Oyster CAP C1 priming protocol (mock),1,MOCK DATA
+ARS-PT002,"Preliminary priming experiment: 20/25/30/35 degC, 3 replicate tanks",To be filled in by ARS,2026-12-01,2026-12-05,Mortality is defined as a gaping shell that when pushed/prodded does not result in valve closure,NA,1,Daily records are the ARS data sheet (example file from ARS)

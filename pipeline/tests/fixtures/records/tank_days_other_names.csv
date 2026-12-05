@@ -1,0 +1,4 @@
+Day,Date,Tank,Temp (C),Time,Salinity,Dead,Initials,Comments
+1,12/01/2026,tank 25,24.9,0915,20.1,0,AH,
+1,12/01/2026,tank 30,30.2,9:20,20.0,2,AH,two gaping
+2,12/02/2026,tank 25,,,,,,

@@ -1,6 +1,6 @@
 # data/
 
-> **MOCK DATA.** Every file in this directory is synthetic: plausible but meaningless values, made to exercise the folder layout, upload workbooks, validator and reports before real Cycle 1 data exist. Do not analyse or cite. Replace (don't edit) these files when real submissions arrive; rows carry `notes = MOCK DATA`.
+> **MOCK DATA.** Every file in this directory is synthetic (except the ARS priming data sheet, an example file from ARS): plausible but meaningless values, made to exercise the folder layout, upload workbooks, validator and reports before real Cycle 1 data exist. Do not analyse or cite. Replace (don't edit) these files when real submissions arrive; rows carry `notes = MOCK DATA`.
 
 ```
 data/
@@ -8,7 +8,7 @@ data/
     <EXPERIMENT_ID>/               one per node per breeding cycle, e.g. C1-VIMS-breeding
       README.md
       raw/                         what people upload; never edited after it is merged
-        breeding/  field/  env/  challenge/  lab/
+        breeding/  field/  env/  priming/
       processed/                   the standard tables, written by pipeline/build.Rmd; never edited by hand
   hub/
     C1-HUB-sites/                  the shared site list (Standardization Coordinator)

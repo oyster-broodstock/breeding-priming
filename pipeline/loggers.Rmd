@@ -297,7 +297,7 @@ if (nzchar(f)) {
     d <- if (dir.exists(f)) f else file.path(root, f)
     list.files(d, pattern = LOGGER_EXT, full.names = TRUE)
   } else if (file.exists(f)) f else file.path(root, f)
-  f <- f[!grepl("^(breeding|field|env|challenge|lab)_", basename(f))]
+  f <- f[!grepl("^(breeding|field|env|priming)_", basename(f))]
   for (p in f) {
     cat("\n==", basename(p), "\n")
     r <- tryCatch(read_logger(p, tz = "America/New_York"), error = function(e) { cat("ERROR:", conditionMessage(e), "\n"); NULL })

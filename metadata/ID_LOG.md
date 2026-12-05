@@ -20,9 +20,8 @@ The ID patterns are in `metadata/id_scheme.csv`.
 |Tagged animals (per family) |C1-ARS-F007-Tnnnn   |      8|C1-ARS-F007-T0008   |C1-ARS-F007-T0009   |
 |Units (per site)            |C1-ARS-PAC-NET-Unnn |     14|C1-ARS-PAC-NET-U014 |C1-ARS-PAC-NET-U015 |
 |Units (per site)            |C1-ARS-PAC-WIL-Unnn |     14|C1-ARS-PAC-WIL-U028 |C1-ARS-PAC-WIL-U029 |
-|Samples                     |C1-ARS-Snnnnn       |     54|C1-ARS-S00936       |C1-ARS-S00937       |
+|Priming trials              |ARS-PTnnn           |      2|ARS-PT002           |ARS-PT003           |
 |Priming events              |ARS-PEnnnn          |      8|ARS-PE0008          |ARS-PE0009          |
-|Challenges                  |ARS-CHnnn           |      1|ARS-CH001           |ARS-CH002           |
 
 Sensors (`metadata/sensors.csv`):
 
@@ -40,9 +39,8 @@ Sensors (`metadata/sensors.csv`):
 |Tagged animals (per family) |C1-TAMU-F002-Tnnnn    |      8|C1-TAMU-F002-T0008    |C1-TAMU-F002-T0009    |
 |Units (per site)            |C1-TAMU-GULF-CCB-Unnn |      4|C1-TAMU-GULF-CCB-U004 |C1-TAMU-GULF-CCB-U005 |
 |Units (per site)            |C1-TAMU-GULF-P02-Unnn |      4|C1-TAMU-GULF-P02-U008 |C1-TAMU-GULF-P02-U009 |
-|Samples                     |C1-TAMU-Snnnnn        |     36|C1-TAMU-S00924        |C1-TAMU-S00925        |
+|Priming trials              |TAMU-PTnnn            |      1|TAMU-PT001            |TAMU-PT002            |
 |Priming events              |TAMU-PEnnnn           |      4|TAMU-PE0004           |TAMU-PE0005           |
-|Challenges                  |TAMU-CHnnn            |      1|TAMU-CH001            |TAMU-CH002            |
 
 Sensors (`metadata/sensors.csv`):
 
@@ -59,7 +57,7 @@ Sensors (`metadata/sensors.csv`):
 |Families         |C1-VIMS-Fnnn         |      4|C1-VIMS-F004         |C1-VIMS-F005         |
 |Units (per site) |C1-VIMS-ATL-HUN-Unnn |      8|C1-VIMS-ATL-HUN-U016 |C1-VIMS-ATL-HUN-U017 |
 |Units (per site) |C1-VIMS-ATL-YRK-Unnn |      8|C1-VIMS-ATL-YRK-U008 |C1-VIMS-ATL-YRK-U009 |
-|Samples          |C1-VIMS-Snnnnn       |     54|C1-VIMS-S00936       |C1-VIMS-S00937       |
+|Priming trials   |VIMS-PTnnn           |      2|VIMS-PT002           |VIMS-PT003           |
 |Priming events   |VIMS-PEnnnn          |     10|VIMS-PE0010          |VIMS-PE0011          |
 
 Sensors (`metadata/sensors.csv`):

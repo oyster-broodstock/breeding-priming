@@ -8,7 +8,7 @@ _04 December 2026. Made by `pipeline/experiment_report.Rmd` (bp-report v1.0.0, b
 
 | | |
 |---|---|
-| Title | Cycle 1 broodstock priming, crosses and field grow-out (MOCK) |
+| Title | Cycle 1 broodstock, crosses, priming and field grow-out (MOCK) |
 | Node | VIMS |
 | Status | in_progress |
 | Started | 2027-03-01 |
@@ -19,7 +19,6 @@ _04 December 2026. Made by `pipeline/experiment_report.Rmd` (bp-report v1.0.0, b
 |table              | rows|
 |:------------------|----:|
 |broodstock         |   18|
-|priming_events     |   10|
 |families           |    4|
 |ebv                |   36|
 |sensor_deployments |    2|
@@ -28,18 +27,22 @@ _04 December 2026. Made by `pipeline/experiment_report.Rmd` (bp-report v1.0.0, b
 |deployment_units   |   16|
 |field_survival     |   32|
 |measurements       |   80|
-|disease_qpcr       |   72|
-|samples            |   54|
+|priming_trials     |    2|
+|priming_tanks      |    6|
+|priming_events     |   10|
+|priming_tank_days  |   15|
+|priming_days       |    5|
 
 Uploads:
 
 |stream   |kind     | files|
 |:--------|:--------|-----:|
 |env      |logger   |     2|
-|lab      |table    |     2|
+|priming  |record   |     5|
 |breeding |workbook |     1|
 |env      |workbook |     1|
 |field    |workbook |     3|
+|priming  |workbook |     2|
 
 ## Validation
 
@@ -164,27 +167,44 @@ Calibrations:
 |VIMS-EXO2-01 |2027-07-22 |post  |do_pct_sat |100            |100.25         |       0.25|TRUE |
 |VIMS-HOBO03  |2027-07-18 |pre   |temp_c     |0              |0.08           |       0.08|TRUE |
 
-## Disease
+## Priming
 
-Prevalence = share of samples in which the target was detected; samples from field units are grouped by site and family.
+Trials:
 
-|target |site_id |family_id    |  n| n_detected| prevalence| mean_log10_copies_detected|
-|:------|:-------|:------------|--:|----------:|----------:|--------------------------:|
-|HNEL   |ATL-HUN |C1-VIMS-F001 |  6|          3|       0.50|                       4.24|
-|HNEL   |ATL-HUN |C1-VIMS-F002 |  6|          3|       0.50|                       3.06|
-|HNEL   |ATL-YRK |C1-VIMS-F001 |  6|          1|       0.17|                       2.12|
-|HNEL   |ATL-YRK |C1-VIMS-F002 |  6|          0|       0.00|                         NA|
-|HNEL   |ATL-YRK |C1-VIMS-F003 |  6|          1|       0.17|                       2.09|
-|HNEL   |ATL-YRK |C1-VIMS-F004 |  6|          0|       0.00|                         NA|
-|PMAR   |ATL-HUN |C1-VIMS-F001 |  6|          2|       0.33|                       2.62|
-|PMAR   |ATL-HUN |C1-VIMS-F002 |  6|          4|       0.67|                       2.77|
-|PMAR   |ATL-YRK |C1-VIMS-F001 |  6|          4|       0.67|                       2.70|
-|PMAR   |ATL-YRK |C1-VIMS-F002 |  6|          3|       0.50|                       3.46|
-|PMAR   |ATL-YRK |C1-VIMS-F003 |  6|          5|       0.83|                       3.61|
-|PMAR   |ATL-YRK |C1-VIMS-F004 |  6|          6|       1.00|                       3.29|
+|trial_id   |title                                                     |start_date |end_date   |animals                                    |mortality_definition |
+|:----------|:---------------------------------------------------------|:----------|:----------|:------------------------------------------|:--------------------|
+|VIMS-PT001 |Cycle 1 broodstock priming in conditioning (MOCK)         |2027-03-15 |2027-04-12 |18 broodstock in 3 conditioning tanks      |NA                   |
+|VIMS-PT002 |Priming temperature test, 25/30/35 degC, 3 h a day (MOCK) |2026-12-01 |2026-12-05 |Spare adult broodstock, 10 per tank (mock) |NA                   |
+
+Priming exposures of conditioning tanks (Priming events tab):
+
+|conditioning_tank_id |priming_treatment | exposures|first      |last       |agent   | total_hours|target_temp_c |
+|:--------------------|:-----------------|---------:|:----------|:----------|:-------|-----------:|:-------------|
+|VIMS-T02             |IMM-PIC           |         5|2027-03-15 |2027-04-12 |poly_IC |          10|20            |
+|VIMS-T03             |THERM             |         5|2027-03-15 |2027-04-04 |none    |           5|38            |
+
+### VIMS-PT002
+
+![Tank temperatures VIMS-PT002](data_report_C1-VIMS-breeding_20261204_files/priming_VIMS-PT002_C1-VIMS-breeding.png)
+
+|tank_id |priming_treatment | target_temp_c| days_recorded| readings| mean_temp_c| min_temp_c| max_temp_c| mean_minus_target| readings_off_by_2C| hours_in_tank| dead| days_with_mortality|
+|:-------|:-----------------|-------------:|-------------:|--------:|-----------:|----------:|----------:|-----------------:|------------------:|-------------:|----:|-------------------:|
+|Tank 25 |NA                |            25|             5|        5|       24.90|       24.5|       25.2|             -0.10|                  0|            15|    0|                   0|
+|Tank 30 |NA                |            30|             5|        5|       29.86|       29.5|       30.1|             -0.14|                  0|            15|    0|                   0|
+|Tank 35 |NA                |            35|             5|        5|       34.76|       33.8|       35.2|             -0.24|                  0|            15|    0|                   0|
+
+Daily log:
+
+|obs_date   |day_number |fed_time |feed_amount             |water_on_time |operator_id |samples_taken                                                   |notes                                                                                        |
+|:----------|:----------|:--------|:-----------------------|:-------------|:-----------|:---------------------------------------------------------------|:--------------------------------------------------------------------------------------------|
+|2026-12-01 |1          |13:00    |2 L Shellfish Diet 1800 |15:00         |NA          |NA                                                              |MOCK DATA. All oysters closed after the prime.                                               |
+|2026-12-02 |2          |13:00    |2 L Shellfish Diet 1800 |15:00         |NA          |NA                                                              |MOCK DATA. One oyster gaping in Tank 35 at 12:10; removed.                                   |
+|2026-12-03 |3          |13:00    |2 L Shellfish Diet 1800 |15:00         |NA          |NA                                                              |MOCK DATA. Tank 35 heater tripped overnight; temperature low in the morning, reset at 08:55. |
+|2026-12-04 |4          |13:00    |2 L Shellfish Diet 1800 |15:00         |NA          |MOCK DATA. 3 gill samples taken from each tank after the prime. |MOCK DATA. 3 gill samples taken from each tank after the prime.                              |
+|2026-12-05 |5          |13:00    |2 L Shellfish Diet 1800 |15:00         |NA          |NA                                                              |MOCK DATA. Last day of the test.                                                             |
 
 ## Files
 
 - Standard tables: [`data/VIMS/C1-VIMS-breeding/processed/`](../../../../data/VIMS/C1-VIMS-breeding/processed/)
-- Summary tables: [`broodstock_summary`](../../../analysis/VIMS/C1-VIMS-breeding/tables/broodstock_summary_C1-VIMS-breeding.csv), [`families`](../../../analysis/VIMS/C1-VIMS-breeding/tables/families_C1-VIMS-breeding.csv), [`ebv_summary`](../../../analysis/VIMS/C1-VIMS-breeding/tables/ebv_summary_C1-VIMS-breeding.csv), [`survival_by_unit`](../../../analysis/VIMS/C1-VIMS-breeding/tables/survival_by_unit_C1-VIMS-breeding.csv), [`survival_by_family`](../../../analysis/VIMS/C1-VIMS-breeding/tables/survival_by_family_C1-VIMS-breeding.csv), [`survival_by_treatment`](../../../analysis/VIMS/C1-VIMS-breeding/tables/survival_by_treatment_C1-VIMS-breeding.csv), [`growth_by_family`](../../../analysis/VIMS/C1-VIMS-breeding/tables/growth_by_family_C1-VIMS-breeding.csv), [`env_summary`](../../../analysis/VIMS/C1-VIMS-breeding/tables/env_summary_C1-VIMS-breeding.csv), [`sensor_deployments`](../../../analysis/VIMS/C1-VIMS-breeding/tables/sensor_deployments_C1-VIMS-breeding.csv), [`calibration`](../../../analysis/VIMS/C1-VIMS-breeding/tables/calibration_C1-VIMS-breeding.csv), [`disease_prevalence`](../../../analysis/VIMS/C1-VIMS-breeding/tables/disease_prevalence_C1-VIMS-breeding.csv)
+- Summary tables: [`broodstock_summary`](../../../analysis/VIMS/C1-VIMS-breeding/tables/broodstock_summary_C1-VIMS-breeding.csv), [`families`](../../../analysis/VIMS/C1-VIMS-breeding/tables/families_C1-VIMS-breeding.csv), [`ebv_summary`](../../../analysis/VIMS/C1-VIMS-breeding/tables/ebv_summary_C1-VIMS-breeding.csv), [`survival_by_unit`](../../../analysis/VIMS/C1-VIMS-breeding/tables/survival_by_unit_C1-VIMS-breeding.csv), [`survival_by_family`](../../../analysis/VIMS/C1-VIMS-breeding/tables/survival_by_family_C1-VIMS-breeding.csv), [`survival_by_treatment`](../../../analysis/VIMS/C1-VIMS-breeding/tables/survival_by_treatment_C1-VIMS-breeding.csv), [`growth_by_family`](../../../analysis/VIMS/C1-VIMS-breeding/tables/growth_by_family_C1-VIMS-breeding.csv), [`env_summary`](../../../analysis/VIMS/C1-VIMS-breeding/tables/env_summary_C1-VIMS-breeding.csv), [`sensor_deployments`](../../../analysis/VIMS/C1-VIMS-breeding/tables/sensor_deployments_C1-VIMS-breeding.csv), [`calibration`](../../../analysis/VIMS/C1-VIMS-breeding/tables/calibration_C1-VIMS-breeding.csv), [`priming_tank_summary`](../../../analysis/VIMS/C1-VIMS-breeding/tables/priming_tank_summary_C1-VIMS-breeding.csv), [`priming_daily_log`](../../../analysis/VIMS/C1-VIMS-breeding/tables/priming_daily_log_C1-VIMS-breeding.csv), [`priming_events_summary`](../../../analysis/VIMS/C1-VIMS-breeding/tables/priming_events_summary_C1-VIMS-breeding.csv)
 

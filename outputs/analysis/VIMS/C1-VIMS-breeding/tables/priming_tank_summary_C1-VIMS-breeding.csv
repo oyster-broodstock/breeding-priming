@@ -1,0 +1,4 @@
+trial_id,tank_id,priming_treatment,target_temp_c,days_recorded,readings,mean_temp_c,min_temp_c,max_temp_c,mean_minus_target,readings_off_by_2C,hours_in_tank,dead,days_with_mortality
+VIMS-PT002,Tank 25,NA,25,5,5,24.9,24.5,25.2,-0.1,0,15,0,0
+VIMS-PT002,Tank 30,NA,30,5,5,29.86,29.5,30.1,-0.14,0,15,0,0
+VIMS-PT002,Tank 35,NA,35,5,5,34.76,33.8,35.2,-0.24,0,15,0,0

@@ -1,0 +1,3 @@
+conditioning_tank_id,priming_treatment,exposures,first,last,agent,total_hours,target_temp_c
+ARS-T02,IMM-PIC-VIB,4,2027-03-29,2027-04-19,poly_IC,12,14
+ARS-T03,ABIO-TPH,4,2027-03-29,2027-04-19,none,24,22

@@ -1,6 +1,6 @@
 # C1-VIMS-breeding
 
-> **MOCK DATA.** Synthetic test data for the breeding-priming repo layout, upload workbooks, validator and reports.
+> **MOCK DATA.** Synthetic test data for the breeding-priming repo layout, upload workbooks, validator and reports (except the ARS priming data sheet, an example file from ARS).
 > Values are plausible but meaningless. Do not analyse or cite. Replace with real uploads.
 
 | | |
@@ -16,17 +16,16 @@
 
 ## Purpose
 
-Mock Cycle 1 data for VIMS: broodstock conditioning and priming, crosses, field deployment with survival counts and growth measurements, site sensors, and (where the node runs them) a lab challenge.
+Mock Cycle 1 data for VIMS: broodstock, crosses and EBVs, field deployment with survival counts and growth measurements, site sensors, and priming trials.
 
 ## Files
 
 | folder | what is in it |
 |---|---|
-| `raw/breeding/` | `breeding_C1-VIMS-breeding_v1.xlsx`: Broodstock, Priming, Families, Animals and EBV tabs |
+| `raw/breeding/` | `breeding_C1-VIMS-breeding_v1.xlsx`: Broodstock, Families, Animals and EBV tabs |
 | `raw/field/` | one `field_C1-VIMS-breeding_<YYYYMMDD>.xlsx` per field day: deployment, then counts and measurements |
 | `raw/env/` | the YSI EXO export (and, at VIMS, a HOBO export) with `env_C1-VIMS-breeding_<YYYYMMDD>.xlsx` |
-| `raw/challenge/` | one workbook per lab challenge (ARS and TAMU) |
-| `raw/lab/` | `samples_...csv` and `disease_qpcr_...csv` uploaded as standard tables |
+| `raw/priming/` | `priming_C1-VIMS-breeding_VIMS-PT001.xlsx`: the cycle's broodstock priming (Trial, Tanks, Priming events). At VIMS and ARS also trial PT002, a temperature test whose daily records are the node's own files: VIMS Word daily logs (`VIMS-PT002_daily_log_<date>.docx`, mock values in the VIMS form) and the ARS data sheet (`ARS-PT002_...xlsx`, the example file from ARS) |
 | `processed/` | the standard tables, built by `pipeline/build.Rmd` |
 
 ## Data quality
@@ -36,3 +35,4 @@ A few rows are flagged 3 or 4 on purpose, to test the checks. The sonde files in
 ## Change log
 
 - 20261204: mock data moved into the experiment layout (from the flat 20271015 mock files)
+- 20261204: priming/ folder (priming trials, VIMS daily logs, ARS data sheet); challenge/ and lab/ removed

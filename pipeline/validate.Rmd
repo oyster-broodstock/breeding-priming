@@ -51,6 +51,7 @@ source_rmd <- function(path, envir = parent.frame()) {
 }
 source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
 source_rmd(file.path(root, "pipeline", "loggers.Rmd"))
+source_rmd(file.path(root, "pipeline", "records.Rmd"))
 source_rmd(file.path(root, "pipeline", "build.Rmd"))
 ```
 
@@ -223,22 +224,22 @@ if (!is.null(experiments)) {
 
 ```
 data/<NODE>/<EXPERIMENT_ID>/README.md
-data/<NODE>/<EXPERIMENT_ID>/raw/<folder>/<file>     folder: breeding, field, env, challenge, lab   (hub: sites)
+data/<NODE>/<EXPERIMENT_ID>/raw/<folder>/<file>     folder: breeding, field, env, priming   (hub: sites)
 data/<NODE>/<EXPERIMENT_ID>/processed/<file>        written by pipeline/build.Rmd
 ```
 
 In each `raw/<folder>/`:
 
-- the **workbook** of that folder (`breeding_`, `field_`, `env_`, `challenge_`, `lab_` + the experiment ID, see the upload guide);
+- the **workbook** of that folder (`breeding_`, `field_`, `env_`, `priming_` + the experiment ID, see the upload guide);
 - **standard tables** of that folder's tables, `{table}_{EXPERIMENT_ID}_{YYYYMMDD}_v{n}.csv`;
-- in `env/` only, the **logger files** as exported (`.csv`, `.txt`, `.tsv`, `.xlsx`, `.xls`), each named in a Deployments row.
+- in `env/` only, the **logger files** as exported (`.csv`, `.txt`, `.tsv`, `.xlsx`, `.xls`), each named in a Deployments row;
+- in `priming/` only, the node's own **daily logs and data sheets** (`.docx`, `.xlsx`, `.xls`, `.csv`), named with the trial ID first (`VIMS-PT002_daily_log_20261201.docx`).
 
-Anything else (photos, PDFs, binary logger files such as `.hobo`) is an error: put it on Drive and link it from the experiment README.
+Anything else (photos, scanned notebook pages, PDFs, binary logger files such as `.hobo`) is an error: put it on Drive and link it from the experiment README.
 
 ```{r layout}
 inv <- list_data_files(root)
 MAX_MB <- 50
-STREAM_OF <- c(breeding = "breeding", field = "field", env = "env", challenge = "challenge", lab = "lab")
 for (i in seq_len(nrow(inv))) {
   p <- inv$path[i]; st <- inv$stage[i]; dep <- inv$depth[i]; f <- inv$file[i]
   if (f == "README.md" && dep %in% 1:3) next
@@ -262,10 +263,12 @@ for (i in seq_len(nrow(inv))) {
     if (inv$wb_kind[i] != s) err(p, paste0("A ", inv$wb_kind[i], " workbook belongs in raw/", inv$wb_kind[i], "/, not raw/", s, "/"))
     if (inv$file_experiment[i] != inv$experiment_dir[i]) err(p, paste0("Experiment ID in the file name (", inv$file_experiment[i], ") doesn't match its folder (", inv$experiment_dir[i], ")"))
     key <- inv$wb_key[i]
-    if (inv$wb_kind[i] %in% c("field", "env", "lab") && !(nzchar(key) && valid_yyyymmdd(key)))
-      err(p, paste0("Name it ", inv$wb_kind[i], "_", inv$experiment_dir[i], "_<YYYYMMDD>.xlsx with a real date (the day in the field, of the logger download, or of the samples)"))
-    if (inv$wb_kind[i] == "challenge" && !grepl("^[A-Z]+-CH[0-9]{3}$", key))
-      err(p, paste0("Name it challenge_", inv$experiment_dir[i], "_<challenge_id>.xlsx, e.g. challenge_", inv$experiment_dir[i], "_VIMS-CH001.xlsx"))
+    if (inv$wb_kind[i] %in% c("field", "env") && !(nzchar(key) && valid_yyyymmdd(key)))
+      err(p, paste0("Name it ", inv$wb_kind[i], "_", inv$experiment_dir[i], "_<YYYYMMDD>.xlsx with a real date (the day in the field, or of the logger download)"))
+    if (inv$wb_kind[i] == "priming" && !grepl("^[A-Z]+-PT[0-9]{3}$", key))
+      err(p, paste0("Name it priming_", inv$experiment_dir[i], "_<trial_id>.xlsx, e.g. priming_", inv$experiment_dir[i], "_", toupper(inv$node_dir[i]), "-PT001.xlsx"))
+    if (inv$wb_kind[i] == "priming" && grepl("^[A-Z]+-PT[0-9]{3}$", key) && sub("-.*", "", key) != toupper(inv$node_dir[i]))
+      err(p, paste0("Trial ", key, " is another node's (trial IDs start with this folder's node)"))
     if (inv$wb_kind[i] == "breeding" && nzchar(key)) err(p, paste0("Name it breeding_", inv$experiment_dir[i], "_v<n>.xlsx (one breeding workbook per experiment, no date)"))
     next
   }
@@ -283,13 +286,26 @@ for (i in seq_len(nrow(inv))) {
     next
   }
   if (k == "logger") next   # checked with the env workbook that names it
+  if (k == "record") {      # read with the priming workbook of its trial
+    tr <- toupper(inv$record_trial[i])
+    if (sub("-.*", "", tr) != toupper(inv$node_dir[i])) err(p, paste0("Trial ", tr, " is another node's (trial IDs start with this folder's node)"))
+    next
+  }
+  if (s == "priming" && grepl("(?i)\\.(docx|xlsx|xls|csv)$", f, perl = TRUE)) {
+    err(p, paste0("Start the file name with the trial ID it belongs to, e.g. ", toupper(inv$node_dir[i]), "-PT002_", f,
+                  " (or, for the trial workbook, priming_", inv$experiment_dir[i], "_<trial_id>.xlsx)")); next
+  }
+  if (s == "priming" && grepl("(?i)\\.(doc|pdf|jpe?g|png|heic|tiff?)$", f, perl = TRUE)) {
+    err(p, if (grepl("(?i)\\.doc$", f, perl = TRUE)) "Old Word format (.doc): open it in Word and save it as .docx"
+           else "Scans and photos of notebook pages go on Drive (link the folder from the README). Type the records into the priming workbook or your daily log file"); next
+  }
   if (s == "env" && grepl("(?i)\\.(hobo|dtf|xle|lev|bin|dat)$", f, perl = TRUE)) { err(p, "This is the logger program's own file, which can't be read. Export it as CSV (HOBOware: File > Export Table Data; HOBOconnect: Share > CSV) and upload that"); next }
   if (grepl("(?i)\\.(csv|xlsx|xls)$", f, perl = TRUE) && s != "env") {
     err(p, paste0("File name not recognised. Use the ", s, " workbook (", c(breeding = "breeding_<EXP>_v<n>.xlsx", field = "field_<EXP>_<YYYYMMDD>.xlsx",
-              challenge = "challenge_<EXP>_<challenge_id>.xlsx", lab = "lab_<EXP>_<YYYYMMDD>.xlsx", sites = "sites_<EXP>_<YYYYMMDD>_v<n>.csv")[[s]],
+              priming = "priming_<EXP>_<trial_id>.xlsx", sites = "sites_<EXP>_<YYYYMMDD>_v<n>.csv")[[s]],
               ") or a standard table {table}_{EXPERIMENT_ID}_{YYYYMMDD}_v{n}.csv")); next
   }
-  err(p, "Only the workbooks, standard tables and (in env/) logger exports belong in raw/. Put photos, PDFs and other files on Drive and link them from the README")
+  err(p, "Only the workbooks, standard tables, logger exports (env/) and daily records (priming/) belong in raw/. Put photos, PDFs and other files on Drive and link them from the README")
 }
 
 exp_dirs <- unique(inv[inv$depth >= 3, c("node_dir", "experiment_dir")])
@@ -338,19 +354,19 @@ for (t in names(loaded)) loaded[[t]] <- check_table(loaded[[t]], t)
 
 # Breeding-priming rules
 
-- **IDs carry the node:** broodstock, family, animal, unit, sample, priming-event and challenge IDs must be the folder's node; cycle IDs must be the experiment's cycle.
+- **IDs carry the node:** broodstock, family, animal, unit, priming-event and priming-trial IDs must be the folder's node; cycle IDs must be the experiment's cycle.
 - **Broodstock:** `node` and `cycle` match the folder.
 - **Families:** a `pair` cross needs `dam_id` and `sire_id`; other crosses need `parent_ids`. The dam should be female and the sire male, and the parents conditioned before the spawn (warnings).
 - **Units:** the unit ID contains its site; deployed after the family was spawned; the unit's priming treatment is its family's.
 - **Counts:** after deployment and before retrieval; live + dead + removed adds up to the unit's previous live count (or `n_stocked`) for full counts (warning), and the live count never goes up.
 - **Measurements:** on or after the unit's deployment.
-- **Challenge checks:** after the challenge started; `n_at_risk` goes down by the deaths at each check (warning).
+- **Priming trials:** every tank on a Tank days row or in a daily record is on the trial's Tanks tab; days fall between the trial's start and end (warning) and agree with `day_number` (warning); a tank's temperature is within `TANK_TOL_C` (2 °C) of its target (warning); oysters out after they went in (warning when only one time is written); deaths no more than the oysters in the tank.
 - **Sensors:** each deployment has a calibration within `CAL_DAYS` days of it (warning); not more than 10 % of a deployment's readings fail the automatic tests (warning).
 
 ```{r rules}
 CAL_DAYS <- 30
 id_node_rules <- list(broodstock = "broodstock_id", families = "family_id", animals = "animal_id", deployment_units = "unit_id",
-                      samples = "sample_id", priming_events = "priming_event_id", challenge_trials = "challenge_id")
+                      priming_events = "priming_event_id", priming_trials = "trial_id")
 for (t in intersect(names(id_node_rules), names(loaded))) {
   df <- loaded[[t]]; f <- id_node_rules[[t]]; x <- df[[f]]
   nd <- toupper(df$.node_dir)
@@ -425,26 +441,45 @@ if (!is.null(m) && !is.null(u)) {
             "obs_date", "Measured before the unit was deployed")
 }
 
-cc <- loaded$challenge_checks; ct <- loaded$challenge_trials
-if (!is.null(cc)) {
-  if (!is.null(ct)) {
-    st <- parse_iso(ct$start_datetime[match(cc$challenge_id, ct$challenge_id)])
-    rule_rows(cc, !is.na(st) & valid_datetime(cc$check_datetime) & parse_iso(cc$check_datetime) < st, "check_datetime", "Check before the challenge started")
+TANK_TOL_C <- 2
+ptd <- loaded$priming_tank_days; ptk <- loaded$priming_tanks; ptr <- loaded$priming_trials
+if (!is.null(ptd)) {
+  num <- function(x) suppressWarnings(as.numeric(x))
+  known <- if (is.null(ptk)) character() else paste(ptk$trial_id, ptk$tank_id)
+  miss <- !paste(ptd$trial_id, ptd$tank_id) %in% known & !is_na(ptd$tank_id)
+  for (tr in unique(ptd$trial_id[miss])) {
+    tk <- if (is.null(ptk)) character() else ptk$tank_id[ptk$trial_id == tr]
+    rule_rows(ptd[ptd$trial_id == tr, ], miss[ptd$trial_id == tr], "tank_id",
+              paste0("Tank not on the Tanks tab of trial ", tr, " (its tanks: ", if (length(tk)) paste(tk, collapse = ", ") else "none yet", ")"))
   }
-  key <- paste(cc$challenge_id, cc$tank_id, cc$family_id)
-  tm <- suppressWarnings(parse_iso(cc$check_datetime))
-  bad <- rep(FALSE, nrow(cc))
-  for (k in unique(key)) {
-    j <- which(key == k); j <- j[order(tm[j])]
-    if (length(j) < 2) next
-    expect <- as.numeric(cc$n_at_risk[j]) - as.numeric(cc$n_dead_new[j])
-    bad[j[-1]] <- as.numeric(cc$n_at_risk[j[-1]]) != head(expect, -1)
+  if (!is.null(ptr)) {
+    st <- as.Date(ptr$start_date[match(ptd$trial_id, ptr$trial_id)], optional = TRUE)
+    en <- as.Date(ptr$end_date[match(ptd$trial_id, ptr$trial_id)], optional = TRUE)
+    od <- as.Date(ifelse(valid_date(ptd$obs_date), ptd$obs_date, NA), optional = TRUE)
+    rule_rows(ptd, !is.na(od) & !is.na(st) & (od < st | (!is.na(en) & od > en)), "obs_date", "Outside the trial's start_date and end_date (Trial tab)", "WARNING")
+    dn <- num(ptd$day_number)
+    rule_rows(ptd, !is.na(od) & !is.na(st) & !is.na(dn) & dn != as.integer(od - st) + 1, "day_number", "day_number doesn't match the date (day 1 is the trial's start_date)", "WARNING")
   }
-  rule_rows(cc, bad, "n_at_risk", "n_at_risk is not the previous check's n_at_risk minus its deaths (if oysters were sampled, say so in the pull request)", "WARNING")
-  if (!is.null(fam)) {
-    pt <- fam$priming_treatment[match(cc$family_id, fam$family_id)]
-    rule_rows(cc, !is.na(pt) & pt != cc$priming_treatment, "priming_treatment", "Not the family's priming_treatment", "WARNING")
+  if (!is.null(ptk)) {
+    tgt <- num(ptk$target_temp_c[match(paste(ptd$trial_id, ptd$tank_id), paste(ptk$trial_id, ptk$tank_id))])
+    for (tc in c("temp_1_c", "temp_2_c")) {
+      v <- num(ptd[[tc]])
+      rule_rows(ptd, !is.na(v) & !is.na(tgt) & abs(v - tgt) > TANK_TOL_C, tc,
+                paste0("More than ", TANK_TOL_C, " degC from the tank's target temperature; say why in notes (or flag it 3)"), "WARNING")
+    }
+    nstart <- num(ptk$n_animals_start[match(paste(ptd$trial_id, ptd$tank_id), paste(ptk$trial_id, ptk$tank_id))])
+    cum <- ave(ifelse(is.na(num(ptd$n_dead)), 0, num(ptd$n_dead)), paste(ptd$trial_id, ptd$tank_id), FUN = sum)
+    rule_rows(ptd, !is.na(nstart) & cum > nstart, "n_dead", "More oysters dead in this tank than were in it (n_animals_start on the Tanks tab)")
   }
+  rule_rows(ptd, xor(is_na(ptd$in_time), is_na(ptd$out_time)), if (any(is_na(ptd$out_time) & !is_na(ptd$in_time))) "out_time" else "in_time",
+            "Only one of the in and out times is written", "WARNING")
+  rule_rows(ptd, num(ptd$exposure_h) > 16, "exposure_h", "Longer than 16 h in the tank: check the in and out times (an out time before the in time counts as the next day)", "WARNING")
+}
+pdy <- loaded$priming_days
+if (!is.null(pdy) && !is.null(ptr)) {
+  st <- as.Date(ptr$start_date[match(pdy$trial_id, ptr$trial_id)], optional = TRUE)
+  od <- as.Date(ifelse(valid_date(pdy$obs_date), pdy$obs_date, NA), optional = TRUE)
+  rule_rows(pdy, !is.na(od) & !is.na(st) & od < st, "obs_date", "Before the trial's start_date (Trial tab)", "WARNING")
 }
 
 sdp <- loaded$sensor_deployments
@@ -516,7 +551,9 @@ for (t in c(names(loaded), names(reg))) {
     bad <- vapply(xs, function(z) { z <- trimws(z); z <- z[!z %in% c("NA", "", "POOLED")]; length(z) > 0 && !all(z %in% vals) }, logical(1))
     rt <- sub("\\..*", "", ref)
     hint <- if (rt %in% registry_tables) paste0(" - add it to metadata/", rt, ".csv first") else if (rt == "sites") " - ask the coordinator to add it to the site list (data/hub/)" else ""
-    rule_rows(df, bad, f, paste0("Not found in ", ref, hint))
+    if (ref == "sensors.sensor_id") {
+      rule_rows(df, bad, f, "New sensor or meter: the data manager adds it to metadata/sensors.csv before merging (nothing for the uploader to do)", "WARNING")
+    } else rule_rows(df, bad, f, paste0("Not found in ", ref, hint))
   }
 }
 ```
@@ -668,7 +705,8 @@ mine <- if (length(changed)) {
 repo <- Sys.getenv("GITHUB_REPOSITORY", ""); sha <- Sys.getenv("HEAD_SHA", Sys.getenv("GITHUB_SHA", ""))
 server <- Sys.getenv("GITHUB_SERVER_URL", "https://github.com")
 run_url <- if (nzchar(repo)) sprintf("%s/%s/actions/runs/%s", server, repo, Sys.getenv("GITHUB_RUN_ID")) else ""
-guide <- if (nzchar(repo)) sprintf("%s/%s/blob/main/docs/upload_guide.md#6-if-the-check-finds-a-problem", server, repo) else "docs/upload_guide.md"
+guide <- if (nzchar(repo)) sprintf("%s/%s/blob/main/docs/upload_guide.md#if-the-robot-finds-a-problem", server, repo) else "docs/upload_guide.md#if-the-robot-finds-a-problem"
+fix_link <- if (nzchar(repo)) sprintf("%s/%s/blob/main/docs/upload_guide.md#add-or-replace-a-file-in-your-upload", server, repo) else "docs/upload_guide.md#add-or-replace-a-file-in-your-upload"
 esc <- function(s) gsub("\n", " ", gsub("|", "\\|", s, fixed = TRUE))
 where_cell <- function(i) {
   f <- issues$file[i]; tab <- if (grepl("::", f)) sub("^.*::", "", f) else NA; p <- sub("::[^/]*$", "", f)
@@ -695,15 +733,15 @@ head_line <- if (n_e) sprintf("## \u274c Data check: %d problem%s to fix before 
                sprintf("## \u26a0\ufe0f Data check passed, with %d warning%s to read", length(warn_mine), if (length(warn_mine) > 1) "s" else "") else "## \u2705 Data check passed"
 md <- c("<!-- oystercap-validation -->", head_line, "",
         if (nzchar(sha)) c(sprintf("<sub>Result for the latest push, commit `%s`. Results for earlier pushes are collapsed above.</sub>", substr(sha, 1, 7)), "") else character())
-if (length(err_ix)) md <- c(md, "**What to do:** fix each problem below in your file, save it with the next version at the end of its name (`_v2`, `_v3` ...; a workbook not yet merged can keep its name), and upload it to this same branch. The check runs again by itself and posts a new comment. Stuck? Ask in Slack with the link to this pull request.", "",
+if (length(err_ix)) md <- c(md, sprintf("**What to do:** fix each problem below in your file, keep the **same file name**, and upload it again to this pull request ([how](%s)). The robot checks again by itself and posts a new comment. Stuck? Ask in Slack with the link to this page.", fix_link), "",
                             "### Errors: must be fixed", "", tab_md(err_ix), "")
 if (length(err_other)) md <- c(md, "### Errors elsewhere in the repo", "", "These are not in the files this pull request changes, but they also stop merging. Post the link to this pull request in Slack so the data manager can fix them.", "", tab_md(err_other), "")
-if (length(warn_mine)) md <- c(md, "### Warnings: don't block merging, but please read", "", "Fix them if you can; if a warning is expected, say why in the pull request description.", "", tab_md(warn_mine), "")
+if (length(warn_mine)) md <- c(md, "### Warnings: don't block merging, but please read", "", "Fix them if you can; if a warning is expected, reply below to say why.", "", tab_md(warn_mine), "")
 if (!n_e && !length(warn_mine)) md <- c(md, "Every file in this pull request follows the rules. The data manager will review it next.", "")
 if (length(warn_other)) md <- c(md, sprintf("<details><summary>%d older warning%s about files this pull request doesn't change (nothing to do)</summary>", length(warn_other), if (length(warn_other) > 1) "s" else ""), "",
                                 tab_md(warn_other), "", "</details>", "")
 if (nrow(acknowledged)) md <- c(md, sprintf("<sub>%d known warning%s accepted in `metadata/known_warnings.csv` not shown.</sub>", nrow(acknowledged), if (nrow(acknowledged) > 1) "s" else ""), "")
-md <- c(md, sprintf("<sub>Checked %d uploaded file(s) with dictionary %s%s. What each message means and how to fix it: [upload guide, section 6](%s).%s</sub>",
+md <- c(md, sprintf("<sub>Checked %d uploaded file(s) with dictionary %s%s. What the messages mean and how to fix them: [upload guide](%s).%s</sub>",
                     n_files, dictionary_version(root), if (nzchar(sha)) paste0(" at commit ", substr(sha, 1, 7)) else "", guide,
                     if (nzchar(run_url)) sprintf(" Full report: [this run](%s) \u2192 Summary \u2192 Artifacts \u2192 validation-report.", run_url) else ""))
 writeLines(enc2utf8(md), comment_file, useBytes = TRUE)

@@ -58,6 +58,12 @@ def rules_for(table, field, ftype, fmt):
         out = dict(vocab="", multivalue="no", pattern="", range="", expected="", max_length="",
                    references=col.strip() + ":" + ";".join(x.strip() for x in rest.split(";")))
         return out, []
+    if fmt == "HH:MM":   # a local clock time
+        return dict(vocab="", multivalue="no", pattern="^([01][0-9]|2[0-3]):[0-5][0-9]$", range="", expected="",
+                    max_length="", references=""), []
+    if fmt == "{node}-PT{nnn}":
+        return dict(vocab="", multivalue="no", pattern="^(UW|VIMS|TAMU|ARS|NOAA)-PT[0-9]{3}$", range="", expected="",
+                    max_length="", references=""), []
     return parse_format(table, field, ftype, fmt)
 
 

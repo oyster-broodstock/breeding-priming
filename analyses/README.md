@@ -33,8 +33,8 @@ analyses/
 
 | Where | What |
 |---|---|
-| `load_table("<table>")` | any dictionary table, every node: `broodstock`, `families`, `ebv`, `deployment_units`, `field_survival`, `measurements`, `env_timeseries`, `sensor_deployments`, `challenge_checks`, `disease_qpcr` ... (columns typed, plus `node`, `experiment_id`, `source_file`) |
-| `outputs/analysis/<NODE>/<EXP>/tables/` | per experiment: `survival_by_unit`, `survival_by_family`, `survival_by_treatment`, `growth_by_family`, `ebv_summary`, `env_summary`, `calibration`, `challenge_survival`, `disease_prevalence` ... |
+| `load_table("<table>")` | any dictionary table, every node: `broodstock`, `families`, `ebv`, `deployment_units`, `field_survival`, `measurements`, `env_timeseries`, `sensor_deployments`, `priming_tanks`, `priming_tank_days`, `priming_days` ... (columns typed, plus `node`, `experiment_id`, `source_file`) |
+| `outputs/analysis/<NODE>/<EXP>/tables/` | per experiment: `survival_by_unit`, `survival_by_family`, `survival_by_treatment`, `growth_by_family`, `ebv_summary`, `env_summary`, `calibration`, `priming_tank_summary`, `priming_daily_log` ... |
 
 Linking tables: a count's `unit_id` → `deployment_units` (site, family, priming treatment, gear, number stocked) → `families` (spawn date, parents) → `broodstock` and `ebv`. Environment: `env_timeseries` by `site_id` and time (UTC). QC flags: 1 pass · 2 not checked · 3 suspect · 4 fail · 9 missing; leave out 4 and 9 as the pipeline does. Column meanings: [data dictionary](../metadata/data_dictionary.csv).
 

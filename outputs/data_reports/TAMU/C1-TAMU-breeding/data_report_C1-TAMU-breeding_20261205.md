@@ -8,7 +8,7 @@ _05 December 2026. Made by `pipeline/experiment_report.Rmd` (bp-report v1.0.0, b
 
 | | |
 |---|---|
-| Title | Cycle 1 broodstock priming, crosses, field grow-out and lab challenge (MOCK) |
+| Title | Cycle 1 broodstock, crosses, priming and field grow-out (MOCK) |
 | Node | TAMU |
 | Status | in_progress |
 | Started | 2027-02-15 |
@@ -19,31 +19,28 @@ _05 December 2026. Made by `pipeline/experiment_report.Rmd` (bp-report v1.0.0, b
 |table              | rows|
 |:------------------|----:|
 |broodstock         |   12|
-|priming_events     |    4|
 |families           |    2|
 |animals            |   16|
 |ebv                |   24|
-|challenge_trials   |    1|
-|challenge_checks   |   20|
 |sensor_deployments |    1|
 |env_timeseries     |  434|
 |sensor_calibration |    6|
 |deployment_units   |    8|
 |field_survival     |   16|
 |measurements       |   40|
-|disease_qpcr       |   24|
-|samples            |   36|
+|priming_trials     |    1|
+|priming_tanks      |    2|
+|priming_events     |    4|
 
 Uploads:
 
-|stream    |kind     | files|
-|:---------|:--------|-----:|
-|env       |logger   |     1|
-|lab       |table    |     2|
-|breeding  |workbook |     1|
-|challenge |workbook |     1|
-|env       |workbook |     1|
-|field     |workbook |     3|
+|stream   |kind     | files|
+|:--------|:--------|-----:|
+|env      |logger   |     1|
+|breeding |workbook |     1|
+|env      |workbook |     1|
+|field    |workbook |     3|
+|priming  |workbook |     1|
 
 ## Validation
 
@@ -148,28 +145,22 @@ Calibrations:
 |TAMU-EXO2-01 |2027-07-08 |post  |sal_psu    |35             |34.88          |      -0.12|TRUE |
 |TAMU-EXO2-01 |2027-07-08 |post  |do_pct_sat |100            |100.68         |       0.68|TRUE |
 
-## Lab challenges
+## Priming
 
-![TAMU-CH001](data_report_C1-TAMU-breeding_20261205_files/challenge_TAMU-CH001_C1-TAMU-breeding.png)
+Trials:
 
-|challenge_id |tank_id   |family_id    |priming_treatment | n_start| dead| last_check_day| final_prop_surviving|
-|:------------|:---------|:------------|:-----------------|-------:|----:|--------------:|--------------------:|
-|TAMU-CH001   |TAMU-CT01 |C1-TAMU-F001 |CTRL              |      96|   52|             10|                0.458|
-|TAMU-CH001   |TAMU-CT02 |C1-TAMU-F002 |LOWSAL            |      96|   37|             10|                0.615|
+|trial_id   |title                                             |start_date |end_date   |animals                               |mortality_definition |
+|:----------|:-------------------------------------------------|:----------|:----------|:-------------------------------------|:--------------------|
+|TAMU-PT001 |Cycle 1 broodstock priming in conditioning (MOCK) |2027-03-01 |2027-03-22 |12 broodstock in 2 conditioning tanks |NA                   |
 
-## Disease
+Priming exposures of conditioning tanks (Priming events tab):
 
-Prevalence = share of samples in which the target was detected; samples from field units are grouped by site and family.
-
-|target |site_id  |family_id    |  n| n_detected| prevalence| mean_log10_copies_detected|
-|:------|:--------|:------------|--:|----------:|----------:|--------------------------:|
-|PMAR   |GULF-CCB |C1-TAMU-F001 |  6|          2|       0.33|                       3.76|
-|PMAR   |GULF-CCB |C1-TAMU-F002 |  6|          4|       0.67|                       3.11|
-|PMAR   |GULF-P02 |C1-TAMU-F001 |  6|          3|       0.50|                       4.27|
-|PMAR   |GULF-P02 |C1-TAMU-F002 |  6|          3|       0.50|                       3.74|
+|conditioning_tank_id |priming_treatment | exposures|first      |last       |agent | total_hours|target_temp_c |
+|:--------------------|:-----------------|---------:|:----------|:----------|:-----|-----------:|:-------------|
+|TAMU-T02             |LOWSAL            |         4|2027-03-01 |2027-03-22 |none  |           8|34            |
 
 ## Files
 
 - Standard tables: [`data/TAMU/C1-TAMU-breeding/processed/`](../../../../data/TAMU/C1-TAMU-breeding/processed/)
-- Summary tables: [`broodstock_summary`](../../../analysis/TAMU/C1-TAMU-breeding/tables/broodstock_summary_C1-TAMU-breeding.csv), [`families`](../../../analysis/TAMU/C1-TAMU-breeding/tables/families_C1-TAMU-breeding.csv), [`ebv_summary`](../../../analysis/TAMU/C1-TAMU-breeding/tables/ebv_summary_C1-TAMU-breeding.csv), [`survival_by_unit`](../../../analysis/TAMU/C1-TAMU-breeding/tables/survival_by_unit_C1-TAMU-breeding.csv), [`survival_by_family`](../../../analysis/TAMU/C1-TAMU-breeding/tables/survival_by_family_C1-TAMU-breeding.csv), [`survival_by_treatment`](../../../analysis/TAMU/C1-TAMU-breeding/tables/survival_by_treatment_C1-TAMU-breeding.csv), [`growth_by_family`](../../../analysis/TAMU/C1-TAMU-breeding/tables/growth_by_family_C1-TAMU-breeding.csv), [`env_summary`](../../../analysis/TAMU/C1-TAMU-breeding/tables/env_summary_C1-TAMU-breeding.csv), [`sensor_deployments`](../../../analysis/TAMU/C1-TAMU-breeding/tables/sensor_deployments_C1-TAMU-breeding.csv), [`calibration`](../../../analysis/TAMU/C1-TAMU-breeding/tables/calibration_C1-TAMU-breeding.csv), [`challenge_survival`](../../../analysis/TAMU/C1-TAMU-breeding/tables/challenge_survival_C1-TAMU-breeding.csv), [`disease_prevalence`](../../../analysis/TAMU/C1-TAMU-breeding/tables/disease_prevalence_C1-TAMU-breeding.csv)
+- Summary tables: [`broodstock_summary`](../../../analysis/TAMU/C1-TAMU-breeding/tables/broodstock_summary_C1-TAMU-breeding.csv), [`families`](../../../analysis/TAMU/C1-TAMU-breeding/tables/families_C1-TAMU-breeding.csv), [`ebv_summary`](../../../analysis/TAMU/C1-TAMU-breeding/tables/ebv_summary_C1-TAMU-breeding.csv), [`survival_by_unit`](../../../analysis/TAMU/C1-TAMU-breeding/tables/survival_by_unit_C1-TAMU-breeding.csv), [`survival_by_family`](../../../analysis/TAMU/C1-TAMU-breeding/tables/survival_by_family_C1-TAMU-breeding.csv), [`survival_by_treatment`](../../../analysis/TAMU/C1-TAMU-breeding/tables/survival_by_treatment_C1-TAMU-breeding.csv), [`growth_by_family`](../../../analysis/TAMU/C1-TAMU-breeding/tables/growth_by_family_C1-TAMU-breeding.csv), [`env_summary`](../../../analysis/TAMU/C1-TAMU-breeding/tables/env_summary_C1-TAMU-breeding.csv), [`sensor_deployments`](../../../analysis/TAMU/C1-TAMU-breeding/tables/sensor_deployments_C1-TAMU-breeding.csv), [`calibration`](../../../analysis/TAMU/C1-TAMU-breeding/tables/calibration_C1-TAMU-breeding.csv), [`priming_events_summary`](../../../analysis/TAMU/C1-TAMU-breeding/tables/priming_events_summary_C1-TAMU-breeding.csv)
 
