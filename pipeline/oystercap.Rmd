@@ -42,22 +42,23 @@ NODE_TZ <- c(ARS = "America/Los_Angeles", TAMU = "America/Chicago", VIMS = "Amer
 
 # raw/<folder>/ -> the tables that may be uploaded there (as a workbook tab or as a standard CSV)
 STREAMS <- list(
-  breeding  = c("broodstock", "priming_events", "families", "animals", "ebv"),
+  breeding  = c("broodstock", "families", "animals", "ebv"),
   field     = c("deployment_units", "field_survival", "measurements"),
   env       = c("sensor_deployments", "env_timeseries", "sensor_calibration"),
-  challenge = c("challenge_trials", "challenge_checks"),
-  lab       = c("samples", "disease_qpcr", "physiology", "gene_expression_qpcr", "molecular_libraries", "genotype_manifest"),
+  priming   = c("priming_trials", "priming_tanks", "priming_tank_days", "priming_days", "priming_events"),
   sites     = c("sites"))
-NODE_STREAMS <- c("breeding", "field", "env", "challenge", "lab")
+NODE_STREAMS <- c("breeding", "field", "env", "priming")
 HUB_STREAMS  <- c("sites")
 
 # Standard table: {table}_{EXPERIMENT_ID}_{YYYYMMDD}_v{n}.csv
 FILE_RE <- "^([a-z_]+)_(C[0-9]+-[A-Z]+-[a-z0-9]+)_([0-9]{8})_v([0-9]+)\\.csv$"
-# Workbook: {kind}_{EXPERIMENT_ID}[_{YYYYMMDD} or _{challenge_id}][_v{n}].xlsx
-WB_RE   <- "^(breeding|field|env|challenge|lab)_(C[0-9]+-[A-Z]+-[a-z0-9]+)(_([0-9]{8}|[A-Z]+-CH[0-9]{3}))?(_v([0-9]+))?\\.xlsx$"
+# Workbook: {kind}_{EXPERIMENT_ID}[_{YYYYMMDD} or _{trial_id}][_v{n}].xlsx
+WB_RE   <- "^(breeding|field|env|priming)_(C[0-9]+-[A-Z]+-[a-z0-9]+)(_([0-9]{8}|[A-Z]+-PT[0-9]{3}))?(_v([0-9]+))?\\.xlsx$"
 EXP_RE  <- "^C[0-9]+-(ARS|TAMU|VIMS|UW|NOAA|HUB)-[a-z0-9]+$"
 # Logger exports (env/ only): anything a logger program writes as text or a spreadsheet
 LOGGER_EXT <- "(?i)\\.(csv|txt|tsv|xlsx|xls)$"
+# A node's own priming records (priming/ only): the trial ID first, then anything; Word, Excel or CSV
+RECORD_RE <- "^([A-Z]+-PT[0-9]{3})_.+\\.(docx|xlsx|xls|csv)$"
 ```
 
 
@@ -198,8 +199,7 @@ data/VIMS/C1-VIMS-breeding/
 │   ├── breeding/   breeding_C1-VIMS-breeding_v2.xlsx
 │   ├── field/      field_C1-VIMS-breeding_20271019.xlsx ...
 │   ├── env/        VIMS-HOBO03_20271019.csv  env_C1-VIMS-breeding_20271019.xlsx
-│   ├── challenge/  challenge_C1-VIMS-breeding_VIMS-CH001.xlsx
-│   └── lab/        samples_C1-VIMS-breeding_20271019_v1.csv
+│   └── priming/    priming_C1-VIMS-breeding_VIMS-PT002.xlsx  VIMS-PT002_daily_log_20261201.docx ...
 └── processed/      written by pipeline/build.Rmd: one file per table
 ```
 
@@ -227,10 +227,13 @@ list_data_files <- function(root = repo_root()) {
   inv$version <- ifelse(is.na(inv$version), as.integer(wv), inv$version)
   inv$kind <- ifelse(!is.na(inv$table), "table", ifelse(!is.na(inv$wb_kind), "workbook", "other"))
   inv$kind[inv$kind == "other" & inv$stream %in% "env" & grepl(LOGGER_EXT, inv$file, perl = TRUE)] <- "logger"
+  rec <- inv$kind == "other" & inv$stream %in% "priming" & grepl(RECORD_RE, inv$file, ignore.case = TRUE)
+  inv$kind[rec] <- "record"
+  inv$record_trial <- ifelse(rec, sub(RECORD_RE, "\\1", inv$file, ignore.case = TRUE), NA_character_)
   inv
 }
 
-# The newest version of each standard table (per date) and of each workbook (per date or challenge), per experiment
+# The newest version of each standard table (per date) and of each workbook (per date or trial), per experiment
 latest_versions <- function(inv) {
   inv <- inv[inv$kind %in% c("table", "workbook") & ((inv$stage %in% "raw" & inv$depth == 5) | (inv$stage %in% "processed" & inv$depth == 4)), ]
   if (!nrow(inv)) return(inv)

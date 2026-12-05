@@ -18,9 +18,13 @@
 
 What this experiment is for, in two or three sentences.
 
-## Broodstock, priming and crosses
+## Broodstock and crosses
 
-Where the parents came from, how they were conditioned and primed (treatments, tanks, exposures), how the crosses were made. The details are in `raw/breeding/`.
+Where the parents came from, how they were conditioned, how the crosses were made. The details are in `raw/breeding/`.
+
+## Priming
+
+Each priming trial (ID `<NODE>-PT###`): what it tested, the tanks and their targets, the oysters, how often the tanks were checked. The trial workbooks and the daily records are in `raw/priming/`.
 
 ## Field grow-out
 
@@ -30,10 +34,6 @@ Sites, gear, stocking density, replication, how often units are counted and meas
 
 Which loggers and meters are at which sites, how often they are downloaded and calibrated. The details are in `raw/env/`.
 
-## Lab challenges and samples
-
-Any lab challenges (`raw/challenge/`) and tissue samples and disease assays (`raw/lab/`).
-
 ## Files
 
 | folder | what is in it |
@@ -41,8 +41,7 @@ Any lab challenges (`raw/challenge/`) and tissue samples and disease assays (`ra
 | `raw/breeding/` | `breeding_<EXPERIMENT_ID>_v<n>.xlsx` (newest version is used) |
 | `raw/field/` | `field_<EXPERIMENT_ID>_<YYYYMMDD>.xlsx`, one per field day |
 | `raw/env/` | logger exports and `env_<EXPERIMENT_ID>_<YYYYMMDD>.xlsx`, one per download trip |
-| `raw/challenge/` | `challenge_<EXPERIMENT_ID>_<challenge_id>.xlsx`, one per challenge |
-| `raw/lab/` | `lab_<EXPERIMENT_ID>_<YYYYMMDD>.xlsx` or standard CSVs |
+| `raw/priming/` | `priming_<EXPERIMENT_ID>_<trial_id>.xlsx`, one per trial, and the daily logs and data sheets (`<trial_id>_...`) |
 | `processed/` | the standard tables, built by `pipeline/build.Rmd` (never edited by hand) |
 
 Data reports and figures: `outputs/data_reports/<NODE>/<EXPERIMENT_ID>/` and `outputs/analysis/<NODE>/<EXPERIMENT_ID>/`.

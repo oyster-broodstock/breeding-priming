@@ -17,23 +17,6 @@ breeding,breeding,Broodstock,broodstock,15,tissue_sample_id,tissue_sample_id,con
 breeding,breeding,Broodstock,broodstock,16,fate,fate,no,broodstock.fate,spawned,Status at end of cycle. Pick from the list
 breeding,breeding,Broodstock,broodstock,17,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
 breeding,breeding,Broodstock,broodstock,18,notes,notes,no,,,Free-text comments; do not put data values here
-breeding,breeding,Priming,priming_events,1,priming_event_id,priming_event_id,yes,,VIMS-PE0012,One exposure session applied to a tank or group. Primary key
-breeding,breeding,Priming,priming_events,2,conditioning_tank_id,conditioning_tank_id,yes,,VIMS-T03,Tank(s) exposed
-breeding,breeding,Priming,priming_events,3,priming_treatment,priming_treatment,yes,priming_treatment,IMM-PIC,Treatment applied. Pick from the list
-breeding,breeding,Priming,priming_events,4,exposure_number,exposure_number,yes,,3,Sequential exposure within the regime
-breeding,breeding,Priming,priming_events,5,start_date,start_datetime,yes,,20270315,"Exposure start: the day, YYYYMMDD"
-breeding,breeding,Priming,priming_events,6,start_time,start_datetime,yes,,09:00,"Exposure start: clock time, HH:MM, local time"
-breeding,breeding,Priming,priming_events,7,duration_h,duration_h,yes,,2,"Exposure duration, h"
-breeding,breeding,Priming,priming_events,8,agent,agent,yes,priming_events.agent,poly_IC,"Immune agent, if any. Pick from the list"
-breeding,breeding,Priming,priming_events,9,agent_conc,agent_conc,cond,,,"Agent concentration, µg/mL. Needed for IMM treatments; confirm units per node"
-breeding,breeding,Priming,priming_events,10,agent_lot,agent_lot,cond,,,Reagent lot of immune agent
-breeding,breeding,Priming,priming_events,11,target_temp_c,target_temp_c,yes,,38,"Target temperature, °C"
-breeding,breeding,Priming,priming_events,12,target_salinity_psu,target_salinity_psu,yes,,2,"Target salinity, PSU"
-breeding,breeding,Priming,priming_events,13,target_ph_total,target_ph_total,cond,,7.4,"Target pH, pH (total scale). Confirm pH scale (total vs NBS) across nodes"
-breeding,breeding,Priming,priming_events,14,measured_temp_c,measured_temp_c,no,,37.8,"Mean measured temperature, °C"
-breeding,breeding,Priming,priming_events,15,measured_salinity_psu,measured_salinity_psu,no,,,"Mean measured salinity, PSU"
-breeding,breeding,Priming,priming_events,16,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
-breeding,breeding,Priming,priming_events,17,notes,notes,no,,,Free-text comments; do not put data values here
 breeding,breeding,Families,families,1,family_id,family_id,yes,,C1-VIMS-F012,Unique family or batch produced by a cross. Primary key
 breeding,breeding,Families,families,2,cross_type,cross_type,yes,cross_type,pair,How the family was made. Pick from the list. TAMU batches are strip-spawn batches
 breeding,breeding,Families,families,3,dam_id,dam_id,cond,,C1-VIMS-B0007,Female parent. Required for pair crosses
@@ -134,39 +117,68 @@ env,env,Calibration,sensor_calibration,5,standard_value,standard_value,yes,,7.00
 env,env,Calibration,sensor_calibration,6,sensor_reading,sensor_reading,yes,,7.03,Sensor reading against standard
 env,env,Calibration,sensor_calibration,7,standard_lot,standard_lot,yes,,,Standard lot / certificate
 env,env,Calibration,sensor_calibration,8,pass,pass,yes,,TRUE,Within tolerance. Tolerances per parameter to be set in QC protocol
-challenge,challenge,Trial,challenge_trials,1,challenge_id,challenge_id,yes,,ARS-CH003,One lab stress challenge. Primary key
-challenge,challenge,Trial,challenge_trials,2,challenge_type,challenge_type,yes,challenge_trials.challenge_type,heat_ph,Stressor. Pick from the list
-challenge,challenge,Trial,challenge_trials,3,target_temp_c,target_temp_c,yes,,38,"Target temperature, °C"
-challenge,challenge,Trial,challenge_trials,4,target_salinity_psu,target_salinity_psu,yes,,,"Target salinity, PSU"
-challenge,challenge,Trial,challenge_trials,5,target_ph_total,target_ph_total,cond,,7.4,"Target pH, pH (total)"
-challenge,challenge,Trial,challenge_trials,6,size_class,size_class,yes,,6-10 mm,Size class challenged
-challenge,challenge,Trial,challenge_trials,7,start_date,start_datetime,yes,,20270802,"Start: the day, YYYYMMDD"
-challenge,challenge,Trial,challenge_trials,8,start_time,start_datetime,yes,,08:00,"Start: clock time, HH:MM, local time"
-challenge,challenge,Trial,challenge_trials,9,end_rule,end_rule,yes,,60% mortality or <=2 deaths/3 d,Stopping rule applied
-challenge,challenge,Checks,challenge_checks,1,challenge_id,challenge_id,yes,,ARS-CH003,Challenge. PK = challenge_id + tank_id + family_id + check_datetime
-challenge,challenge,Checks,challenge_checks,2,tank_id,tank_id,yes,,OSU-T07,Challenge tank
-challenge,challenge,Checks,challenge_checks,3,family_id,family_id,yes,,C1-ARS-F031,Family (from tag) or POOLED
-challenge,challenge,Checks,challenge_checks,4,priming_treatment,priming_treatment,yes,priming_treatment,CTRL,Treatment group. Pick from the list
-challenge,challenge,Checks,challenge_checks,5,check_date,check_datetime,yes,,20270803,"Mortality check time: the day, YYYYMMDD"
-challenge,challenge,Checks,challenge_checks,6,check_time,check_datetime,yes,,08:00,"Mortality check time: clock time, HH:MM, local time"
-challenge,challenge,Checks,challenge_checks,7,n_dead_new,n_dead_new,yes,,4,New deaths since previous check
-challenge,challenge,Checks,challenge_checks,8,n_at_risk,n_at_risk,yes,,96,Animals alive at start of interval
-lab,lab,Samples,samples,1,sample_id,sample_id,yes,,C1-UW-S00412,Any physical tissue/gamete sample. Primary key
-lab,lab,Samples,samples,2,source_type,source_type,yes,samples.source_type,broodstock,What it came from. Pick from the list
-lab,lab,Samples,samples,3,source_id,source_id,yes,,C1-UW-B0003,"broodstock_id, animal_id or unit_id"
-lab,lab,Samples,samples,4,tissue,tissue,yes,tissue,eggs,Tissue. Pick from the list
-lab,lab,Samples,samples,5,collection_date,collection_date,yes,,20270510,Date collected. YYYYMMDD
-lab,lab,Samples,samples,6,preservation,preservation,yes,samples.preservation,snap_frozen_-80,Preservation method. Pick from the list
-lab,lab,Samples,samples,7,intended_assays,intended_assays,no,molecular_assay,rnaseq;mirna,Planned assays. Pick from the list (several: separate with ;)
-lab,lab,Disease qPCR,disease_qpcr,1,sample_id,sample_id,yes,,C1-VIMS-S01183,Tissue sample tested. PK = sample_id + target
-lab,lab,Disease qPCR,disease_qpcr,2,target,target,yes,pathogen,PMAR,Pathogen target. Pick from the list
-lab,lab,Disease qPCR,disease_qpcr,3,assay_ref,assay_ref,yes,,duplex DeFaveri 2009 / Wilbur 2012,Assay citation/version
-lab,lab,Disease qPCR,disease_qpcr,4,ct_mean,ct_mean,cond,,27.4,"Mean Ct of technical replicates, cycles. Blank if no amplification"
-lab,lab,Disease qPCR,disease_qpcr,5,n_tech_reps,n_tech_reps,yes,,2,Technical replicates
-lab,lab,Disease qPCR,disease_qpcr,6,log10_copies_per_ul,log10_copies_per_ul,cond,,3.12,"Infection intensity, log10 copies/µL total DNA"
-lab,lab,Disease qPCR,disease_qpcr,7,detected,detected,yes,,TRUE,Positive call. Prevalence computed from this
-lab,lab,Disease qPCR,disease_qpcr,8,lod_copies_per_ul,lod_copies_per_ul,yes,,,"Limit of detection for the plate, copies/µL"
-lab,lab,Disease qPCR,disease_qpcr,9,qpcr_plate_id,qpcr_plate_id,yes,,VIMS-QP-0042,qPCR plate
-lab,lab,Disease qPCR,disease_qpcr,10,instrument_id,instrument_id,yes,,VIMS-QS3,"Thermocycler make and model (free text). Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
-lab,lab,Disease qPCR,disease_qpcr,11,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
-lab,lab,Disease qPCR,disease_qpcr,12,notes,notes,no,,,Free-text comments; do not put data values here
+priming,priming,Trial,priming_trials,1,trial_id,trial_id,yes,,VIMS-PT002,Priming trial code. Assigned by the node; next free number in metadata/ID_LOG.md
+priming,priming,Trial,priming_trials,2,title,title,yes,,Priming temperature test (25/30/35 degC),What the trial is
+priming,priming,Trial,priming_trials,3,animals,animals,yes,,"Adult broodstock, VIMS ABC 2025 line, 10 per tank","Which oysters (life stage, source, families or broodstock) and how many"
+priming,priming,Trial,priming_trials,4,start_date,start_date,yes,,20261201,First day of the trial (day 1). YYYYMMDD
+priming,priming,Trial,priming_trials,5,end_date,end_date,no,,20261205,Last day of the trial. YYYYMMDD. NA while it is running
+priming,priming,Trial,priming_trials,6,mortality_definition,mortality_definition,no,,Gaping shell that does not close when prodded,How a dead oyster was recognised
+priming,priming,Trial,priming_trials,7,protocol,protocol,no,,VIMS priming temperature test draft V3,Protocol or SOP followed (name and version)
+priming,priming,Trial,priming_trials,8,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+priming,priming,Trial,priming_trials,9,notes,notes,no,,,Free text
+priming,priming,Tanks,priming_tanks,1,trial_id,trial_id,yes,,VIMS-PT002,Priming trial
+priming,priming,Tanks,priming_tanks,2,tank_id,tank_id,yes,,Tank 25,"Tank label, exactly as written on the records (e.g. Tank 25, 30-A). Records match tanks ignoring case, spaces and the word Tank"
+priming,priming,Tanks,priming_tanks,3,priming_treatment,priming_treatment,no,priming_treatment,THERM,Priming treatment of the oysters in this tank. Pick from the list. Empty for an exploratory test
+priming,priming,Tanks,priming_tanks,4,target_temp_c,target_temp_c,yes,,25,"Target temperature, degC"
+priming,priming,Tanks,priming_tanks,5,target_salinity_psu,target_salinity_psu,no,,20,"Target salinity, PSU"
+priming,priming,Tanks,priming_tanks,6,target_ph_total,target_ph_total,no,,,"Target pH, pH (total scale)"
+priming,priming,Tanks,priming_tanks,7,replicate,replicate,no,,A,Replicate label
+priming,priming,Tanks,priming_tanks,8,contents,contents,no,,C1-VIMS-B0001;C1-VIMS-B0002,"Oysters in the tank: broodstock or family IDs (separate with ;), or a description"
+priming,priming,Tanks,priming_tanks,9,n_animals_start,n_animals_start,no,,10,Oysters in the tank at the start
+priming,priming,Tanks,priming_tanks,10,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+priming,priming,Tanks,priming_tanks,11,notes,notes,no,,,Free text
+priming,priming,Tank days,priming_tank_days,1,trial_id,trial_id,yes,,VIMS-PT002,Priming trial
+priming,priming,Tank days,priming_tank_days,2,tank_id,tank_id,yes,,Tank 25,Tank (as on the Tanks tab)
+priming,priming,Tank days,priming_tank_days,3,obs_date,obs_date,yes,,20261201,Day. YYYYMMDD
+priming,priming,Tank days,priming_tank_days,4,day_number,day_number,auto,,1,Leave empty: worked out from the trial's start_date
+priming,priming,Tank days,priming_tank_days,5,temp_1_c,temp_1_c,no,,25.4,"First temperature reading of the day, degC"
+priming,priming,Tank days,priming_tank_days,6,temp_1_time,temp_1_time,no,,08:40,"Clock time of the first reading. HH:MM, 24 h, local time. local time"
+priming,priming,Tank days,priming_tank_days,7,temp_2_c,temp_2_c,no,,25.1,"Second temperature reading of the day, degC"
+priming,priming,Tank days,priming_tank_days,8,temp_2_time,temp_2_time,no,,15:10,"Clock time of the second reading. HH:MM, 24 h, local time. local time"
+priming,priming,Tank days,priming_tank_days,9,sal_psu,sal_psu,no,,20.1,"Salinity, PSU"
+priming,priming,Tank days,priming_tank_days,10,do_mg_l,do_mg_l,no,,7.2,"Dissolved oxygen, mg/L"
+priming,priming,Tank days,priming_tank_days,11,ph_total,ph_total,no,,,"pH, pH (total scale)"
+priming,priming,Tank days,priming_tank_days,12,in_time,in_time,no,,09:00,"Clock time the oysters went in (exposure start). HH:MM, 24 h, local time. local time"
+priming,priming,Tank days,priming_tank_days,13,out_time,out_time,no,,12:00,"Clock time the oysters came out. HH:MM, 24 h, local time. local time; earlier than in_time means the next day"
+priming,priming,Tank days,priming_tank_days,14,exposure_h,exposure_h,auto,,3,Leave empty: worked out from in_time and out_time
+priming,priming,Tank days,priming_tank_days,15,n_dead,n_dead,no,,0,Oysters found dead that day
+priming,priming,Tank days,priming_tank_days,16,mortality_observed,mortality_observed,no,,FALSE,Any dead oyster found that day. Use when only yes/no was recorded
+priming,priming,Tank days,priming_tank_days,17,operator_id,operator_id,no,,AH;JS,Who recorded (operator codes or initials; separate with ;)
+priming,priming,Tank days,priming_tank_days,18,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+priming,priming,Tank days,priming_tank_days,19,notes,notes,no,,,Free text
+priming,priming,Daily log,priming_days,1,trial_id,trial_id,yes,,VIMS-PT002,Priming trial
+priming,priming,Daily log,priming_days,2,obs_date,obs_date,yes,,20261201,Day. YYYYMMDD
+priming,priming,Daily log,priming_days,3,day_number,day_number,auto,,1,Leave empty: worked out from the trial's start_date
+priming,priming,Daily log,priming_days,4,fed_time,fed_time,no,,13:00,"Clock time fed (water off). HH:MM, 24 h, local time. local time"
+priming,priming,Daily log,priming_days,5,feed_amount,feed_amount,no,,2 L Shellfish Diet 1800,What and how much was fed
+priming,priming,Daily log,priming_days,6,water_on_time,water_on_time,no,,15:00,"Clock time the water went back on. HH:MM, 24 h, local time. local time"
+priming,priming,Daily log,priming_days,7,operator_id,operator_id,no,,AH,Who recorded (operator codes or initials; separate with ;)
+priming,priming,Daily log,priming_days,8,samples_taken,samples_taken,no,,,Samples taken that day
+priming,priming,Daily log,priming_days,9,notes,notes,no,,,Observations and anything else
+priming,priming,Priming events,priming_events,1,priming_event_id,priming_event_id,yes,,VIMS-PE0012,One exposure session applied to a tank or group. Primary key
+priming,priming,Priming events,priming_events,2,conditioning_tank_id,conditioning_tank_id,yes,,VIMS-T03,Tank(s) exposed
+priming,priming,Priming events,priming_events,3,priming_treatment,priming_treatment,yes,priming_treatment,IMM-PIC,Treatment applied. Pick from the list
+priming,priming,Priming events,priming_events,4,exposure_number,exposure_number,yes,,3,Sequential exposure within the regime
+priming,priming,Priming events,priming_events,5,start_date,start_datetime,yes,,20270315,"Exposure start: the day, YYYYMMDD"
+priming,priming,Priming events,priming_events,6,start_time,start_datetime,yes,,09:00,"Exposure start: clock time, HH:MM, local time"
+priming,priming,Priming events,priming_events,7,duration_h,duration_h,yes,,2,"Exposure duration, h"
+priming,priming,Priming events,priming_events,8,agent,agent,yes,priming_events.agent,poly_IC,"Immune agent, if any. Pick from the list"
+priming,priming,Priming events,priming_events,9,agent_conc,agent_conc,cond,,,"Agent concentration, µg/mL. Needed for IMM treatments; confirm units per node"
+priming,priming,Priming events,priming_events,10,agent_lot,agent_lot,cond,,,Reagent lot of immune agent
+priming,priming,Priming events,priming_events,11,target_temp_c,target_temp_c,yes,,38,"Target temperature, °C"
+priming,priming,Priming events,priming_events,12,target_salinity_psu,target_salinity_psu,yes,,2,"Target salinity, PSU"
+priming,priming,Priming events,priming_events,13,target_ph_total,target_ph_total,cond,,7.4,"Target pH, pH (total scale). Confirm pH scale (total vs NBS) across nodes"
+priming,priming,Priming events,priming_events,14,measured_temp_c,measured_temp_c,no,,37.8,"Mean measured temperature, °C"
+priming,priming,Priming events,priming_events,15,measured_salinity_psu,measured_salinity_psu,no,,,"Mean measured salinity, PSU"
+priming,priming,Priming events,priming_events,16,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+priming,priming,Priming events,priming_events,17,notes,notes,no,,,Free-text comments; do not put data values here

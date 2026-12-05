@@ -15,8 +15,8 @@ For each experiment, this notebook rebuilds its standard tables (`build.Rmd`), r
 | Where | What |
 |---|---|
 | `data/<NODE>/<EXP>/processed/` | the standard tables (rebuilt from the uploads) |
-| `outputs/analysis/<NODE>/<EXP>/tables/` | summaries: broodstock, families, EBVs, survival by unit, family and treatment, growth, environment, calibrations, challenges, disease |
-| `outputs/analysis/<NODE>/<EXP>/figures/` | field survival and growth by family, environmental time series (flagged readings marked), challenge survival |
+| `outputs/analysis/<NODE>/<EXP>/tables/` | summaries: broodstock, families, EBVs, survival by unit, family and treatment, growth, environment, calibrations, priming tanks and daily logs |
+| `outputs/analysis/<NODE>/<EXP>/figures/` | field survival and growth by family, environmental time series (flagged readings marked), tank temperatures of each priming trial |
 | `outputs/data_reports/<NODE>/<EXP>/data_report_<EXP>_<YYYYMMDD>.md` | a readable summary of all of it, with the validation result; its figures are copied into `..._files/` so an old report keeps showing the data as they were that day. `README.md` there lists the reports, newest first |
 
 The analysis folder is replaced on every run; data reports are kept, one per date.
@@ -51,6 +51,7 @@ source_rmd <- function(path, envir = parent.frame()) {
 }
 source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
 source_rmd(file.path(root, "pipeline", "loggers.Rmd"))
+source_rmd(file.path(root, "pipeline", "records.Rmd"))
 source_rmd(file.path(root, "pipeline", "build.Rmd"))
 ```
 
@@ -168,7 +169,7 @@ summarise_experiment <- function(tb, exp, tab_dir, fig_dir) {
     if (!is.null(tb$animals)) m$family_id <- ifelse(is.na(m$family_id), tb$animals$family_id[match(m$animal_id, tb$animals$animal_id)], m$family_id)
     m$site_id <- if (!is.null(u)) u$site_id[match(unit_of, u$unit_id)] else NA
     m$priming_treatment <- if (!is.null(f)) f$priming_treatment[match(m$family_id, f$family_id)] else NA
-    m$site_id[is.na(m$site_id)] <- "lab/tagged"
+    m$site_id[is.na(m$site_id)] <- "tagged"
     ok <- !is.na(m$length) & !m$qc_flag %in% c("4", "9") & !is.na(m$family_id)
     if (any(ok)) {
       g <- aggregate(length ~ site_id + family_id + priming_treatment + obs_date, data = m[ok, ], FUN = function(x) c(n = length(x), mean = mean(x), se = se(x)))
@@ -232,53 +233,65 @@ summarise_experiment <- function(tb, exp, tab_dir, fig_dir) {
     put("calibration", cal[, c("sensor_id", "cal_date", "phase", "parameter", "standard_value", "sensor_reading", "difference", "pass")])
   }
 
-  # --- challenges
-  cc <- tb$challenge_checks; ct <- tb$challenge_trials
-  if (!is.null(cc) && !is.null(ct)) {
-    cc$t <- parse_iso(cc$check_datetime); cc$start <- parse_iso(ct$start_datetime[match(cc$challenge_id, ct$challenge_id)])
-    cc$day <- as.numeric(difftime(cc$t, cc$start, units = "days"))
-    key <- paste(cc$challenge_id, cc$tank_id, cc$family_id)
-    cc <- cc[order(key, cc$t), ]; key <- paste(cc$challenge_id, cc$tank_id, cc$family_id)
-    cc$n0 <- ave(num(cc$n_at_risk), key, FUN = function(x) x[1])
-    cc$cum_dead <- ave(num(cc$n_dead_new), key, FUN = cumsum)
-    cc$prop_surviving <- round(1 - cc$cum_dead / cc$n0, 3)
-    fin <- do.call(rbind, lapply(split(cc, key), function(d) data.frame(challenge_id = d$challenge_id[1], tank_id = d$tank_id[1], family_id = d$family_id[1],
-                   priming_treatment = d$priming_treatment[1], n_start = d$n0[1], dead = sum(num(d$n_dead_new)), last_check_day = round(max(d$day), 1),
-                   final_prop_surviving = tail(d$prop_surviving, 1))))
-    put("challenge_survival", fin[order(fin$challenge_id, fin$family_id, fin$tank_id), ])
-    for (ch in unique(cc$challenge_id)) {
-      d <- cc[cc$challenge_id == ch, ]; cols <- col_for(d$priming_treatment)
-      save_png(fig(paste0("challenge_", ch)), width = 1300, height = 900, {
-        par(mar = c(4.5, 4.5, 3, 1))
-        plot(NA, xlim = c(0, max(d$day)), ylim = c(0, 1), xlab = "Days since the challenge started", ylab = "Proportion surviving",
-             main = paste0(ch, ": ", ct$challenge_type[match(ch, ct$challenge_id)]))
-        for (k in unique(paste(d$tank_id, d$family_id))) {
-          z <- d[paste(d$tank_id, d$family_id) == k, ]
-          lines(c(0, z$day), c(1, z$prop_surviving), type = "s", col = cols[z$priming_treatment[1]], lwd = 2)
+  # --- priming trials
+  ptd <- tb$priming_tank_days; ptk <- tb$priming_tanks; ptr <- tb$priming_trials
+  if (!is.null(ptd)) {
+    ptd$t1 <- num(ptd$temp_1_c); ptd$t2 <- num(ptd$temp_2_c)
+    ptd$temp <- rowMeans(cbind(ptd$t1, ptd$t2), na.rm = TRUE); ptd$temp[is.nan(ptd$temp)] <- NA
+    key <- paste(ptd$trial_id, ptd$tank_id)
+    tgt <- if (!is.null(ptk)) num(ptk$target_temp_c[match(key, paste(ptk$trial_id, ptk$tank_id))]) else NA
+    ptd$target <- tgt
+    ok <- !ptd$qc_flag %in% c("4", "9")
+    ts <- do.call(rbind, lapply(split(ptd[ok, ], key[ok]), function(d) {
+      v <- c(d$t1, d$t2); v <- v[!is.na(v)]
+      data.frame(trial_id = d$trial_id[1], tank_id = d$tank_id[1],
+                 priming_treatment = if (!is.null(ptk)) ptk$priming_treatment[match(paste(d$trial_id[1], d$tank_id[1]), paste(ptk$trial_id, ptk$tank_id))] else NA,
+                 target_temp_c = d$target[1], days_recorded = nrow(d), readings = length(v),
+                 mean_temp_c = if (length(v)) round(mean(v), 2) else NA, min_temp_c = if (length(v)) min(v) else NA, max_temp_c = if (length(v)) max(v) else NA,
+                 mean_minus_target = if (length(v) && !is.na(d$target[1])) round(mean(v) - d$target[1], 2) else NA,
+                 readings_off_by_2C = if (!is.na(d$target[1])) sum(abs(v - d$target[1]) > 2) else NA,
+                 hours_in_tank = round(sum(num(d$exposure_h), na.rm = TRUE), 1),
+                 dead = sum(num(d$n_dead), na.rm = TRUE), days_with_mortality = sum(d$mortality_observed == "TRUE" | num(d$n_dead) > 0, na.rm = TRUE))
+    }))
+    put("priming_tank_summary", ts[order(ts$trial_id, ts$target_temp_c, ts$tank_id), ])
+    for (tr in unique(ptd$trial_id)) {
+      d <- ptd[ptd$trial_id == tr & !is.na(ptd$temp), ]
+      if (!nrow(d)) next
+      d$x <- as.Date(d$obs_date, optional = TRUE)
+      targets <- sort(unique(d$target[!is.na(d$target)])); cols <- col_for(as.character(d$target))
+      save_png(fig(paste0("priming_", tr)), width = 1400, height = 900, {
+        par(mar = c(6, 4.5, 3, 9), xpd = FALSE)
+        yl <- range(c(d$t1, d$t2, targets), na.rm = TRUE) + c(-1, 1)
+        plot(NA, xlim = range(d$x, na.rm = TRUE), ylim = yl, xaxt = "n", xlab = "Day", ylab = "Tank temperature (degC)",
+             main = paste0(tr, ": ", if (!is.null(ptr)) ptr$title[match(tr, ptr$trial_id)] else ""), cex.main = 0.9)
+        axis.Date(1, at = sort(unique(d$x)), format = "%b %d")
+        abline(h = targets, lty = 2, col = cols[as.character(targets)])
+        for (k in unique(d$tank_id)) {
+          z <- d[d$tank_id == k, ]; z <- z[order(z$x), ]; cc <- cols[as.character(z$target[1])]
+          lines(z$x, z$temp, col = cc, lwd = 1.5)
+          points(rep(z$x, 2), c(z$t1, z$t2), col = cc, pch = 19, cex = 0.8)
+          dd_ <- num(z$n_dead) > 0 | z$mortality_observed == "TRUE"
+          if (any(dd_, na.rm = TRUE)) points(z$x[dd_ %in% TRUE], z$temp[dd_ %in% TRUE], pch = 4, cex = 1.6, lwd = 2, col = "black")
         }
-        legend("bottomleft", legend = names(cols), col = cols, lwd = 2, bty = "n", title = "Priming")
+        par(xpd = TRUE)
+        legend(par("usr")[2], par("usr")[4], legend = paste(names(cols), "degC"), col = cols, lwd = 2, pch = 19, bty = "n", title = "Target")
+        mtext("Points: readings; line: daily mean; dashed: target; x: mortality recorded", side = 1, line = 4.6, cex = 0.75)
       })
     }
   }
-
-  # --- disease
-  q <- tb$disease_qpcr; sm <- tb$samples
-  if (!is.null(q)) {
-    q$detected_l <- q$detected == "TRUE"
-    src <- if (!is.null(sm)) sm[match(q$sample_id, sm$sample_id), c("source_type", "source_id")] else data.frame(source_type = NA, source_id = NA)
-    unit_id <- ifelse(src$source_type %in% "unit_pool", src$source_id, NA)
-    q$site_id <- if (!is.null(u)) u$site_id[match(unit_id, u$unit_id)] else NA
-    q$family_id <- if (!is.null(u)) u$family_id[match(unit_id, u$unit_id)] else NA
-    q$source_type <- src$source_type
-    q$site_id[is.na(q$site_id)] <- ifelse(is.na(q$source_type[is.na(q$site_id)]), "unknown", q$source_type[is.na(q$site_id)])
-    q$family_id[is.na(q$family_id)] <- "-"
-    ok <- !q$qc_flag %in% c("4", "9")
-    dz <- aggregate(cbind(n = 1, n_detected = detected_l) ~ target + site_id + family_id, data = q[ok, ], FUN = sum)
-    dz$prevalence <- round(dz$n_detected / dz$n, 2)
-    lc <- aggregate(num(log10_copies_per_ul) ~ target + site_id + family_id, data = q[ok & q$detected_l, ], FUN = mean)
-    names(lc)[4] <- "mean_log10_copies_detected"
-    dz <- merge(dz, lc, all.x = TRUE); dz$mean_log10_copies_detected <- round(dz$mean_log10_copies_detected, 2)
-    put("disease_prevalence", dz[order(dz$target, dz$site_id, dz$family_id), ])
+  if (!is.null(tb$priming_days)) {
+    pd <- tb$priming_days
+    pd$notes <- ifelse(nchar(pd$notes) > 120, paste0(substr(pd$notes, 1, 117), "..."), pd$notes)
+    put("priming_daily_log", pd[order(pd$trial_id, pd$obs_date), c("trial_id", "obs_date", "day_number", "fed_time", "feed_amount", "water_on_time", "operator_id", "samples_taken", "notes")])
+  }
+  pe <- tb$priming_events
+  if (!is.null(pe)) {
+    pe$day <- substr(pe$start_datetime, 1, 10)
+    a <- do.call(rbind, lapply(split(pe, paste(pe$conditioning_tank_id, pe$priming_treatment)), function(d) data.frame(
+      conditioning_tank_id = d$conditioning_tank_id[1], priming_treatment = d$priming_treatment[1], exposures = nrow(d),
+      first = min(d$day), last = max(d$day), agent = paste(unique(d$agent), collapse = ";"), total_hours = sum(num(d$duration_h), na.rm = TRUE),
+      target_temp_c = paste(unique(d$target_temp_c), collapse = ";"))))
+    put("priming_events_summary", a)
   }
   out
 }
@@ -361,11 +374,16 @@ for (i in seq_len(nrow(exps))) {
           "Per site, sensor and parameter (mean, min and max leave out flagged readings):", "", md_table(T$env_summary), "",
           if (!is.null(T$sensor_deployments)) c("Deployments:", "", md_table(T$sensor_deployments[, c("sensor_id", "site_id", "deploy_datetime", "retrieve_datetime", "n_readings", "n_flagged", "logger_file")]), "") else character(),
           if (!is.null(T$calibration)) c("Calibrations:", "", md_table(T$calibration), "") else character())
-  if (!is.null(T$challenge_survival)) md <- c(md, "## Lab challenges", "",
-          unlist(lapply(unique(T$challenge_survival$challenge_id), function(ch) c(img(paste0("challenge_", ch), ch), ""))),
-          md_table(T$challenge_survival), "")
-  if (!is.null(T$disease_prevalence)) md <- c(md, "## Disease", "", "Prevalence = share of samples in which the target was detected; samples from field units are grouped by site and family.", "",
-          md_table(T$disease_prevalence), "")
+  if (!is.null(T$priming_tank_summary) || !is.null(T$priming_events_summary)) {
+    pt <- b$tables$priming_trials
+    md <- c(md, "## Priming", "",
+            if (!is.null(pt)) c("Trials:", "", md_table(pt[, c("trial_id", "title", "start_date", "end_date", "animals", "mortality_definition")]), "") else character(),
+            if (!is.null(T$priming_events_summary)) c("Priming exposures of conditioning tanks (Priming events tab):", "", md_table(T$priming_events_summary), "") else character())
+    if (!is.null(T$priming_tank_summary)) for (tr in unique(T$priming_tank_summary$trial_id))
+      md <- c(md, sprintf("### %s", tr), "", img(paste0("priming_", tr), paste("Tank temperatures", tr)), "",
+              md_table(T$priming_tank_summary[T$priming_tank_summary$trial_id == tr, -1]), "",
+              if (!is.null(T$priming_daily_log) && any(T$priming_daily_log$trial_id == tr)) c("Daily log:", "", md_table(T$priming_daily_log[T$priming_daily_log$trial_id == tr, -1]), "") else character())
+  }
   if (!is.null(b$tables$sites)) md <- c(md, "## Sites", "", md_table(b$tables$sites[, c("site_id", "site_name", "region", "node", "site_type", "waterbody", "lat_public", "lon_public")]), "")
   md <- c(md, "## Files", "", sprintf("- Standard tables: [`data/%s/%s/processed/`](../../../../data/%s/%s/processed/)", nd, exp, nd, exp),
           sprintf("- Summary tables: %s", paste(sprintf("[`%s`](../../../analysis/%s/%s/tables/%s_%s.csv)", names(T), nd, exp, names(T), exp), collapse = ", ")), "")

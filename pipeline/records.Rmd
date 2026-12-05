@@ -1,0 +1,372 @@
+---
+title: "Priming records: reading the nodes' own daily logs and data sheets"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: show
+params:
+  files: ""
+---
+
+Function library loaded by `build.Rmd`. Nodes keep their priming records in their own formats: a **Word daily log** filled in each day (VIMS), a **spreadsheet with one row per tank per day** (ARS), and others. These files are uploaded to `raw/priming/` as they are, with the trial ID at the start of the name (`VIMS-PT002_daily_log_20261201.docx`, `ARS-PT002_data_sheet.xlsx`). This notebook reads them into the dictionary's `priming_tank_days` (one tank on one day) and `priming_days` (feeding and the day's notes) tables.
+
+**To check what the reader sees in a file before uploading**, knit this notebook with the `files` parameter set to the file:
+
+```bash
+Rscript -e 'rmarkdown::render("pipeline/records.Rmd", output_dir = "outputs/html", params = list(files = "data/VIMS/C1-VIMS-breeding/raw/priming"))'
+```
+
+```{r setup, include = FALSE, purl = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = TRUE, comment = "")
+root <- Sys.getenv("OYSTERCAP_ROOT", "")
+if (!nzchar(root)) {
+  root <- normalizePath(getwd())
+  while (!file.exists(file.path(root, "metadata", "data_dictionary.csv"))) {
+    if (dirname(root) == root) stop("Knit this file from inside the breeding-priming repo")
+    root <- dirname(root)
+  }
+}
+source_rmd <- function(path, envir = parent.frame()) {
+  lines <- readLines(path, warn = FALSE)
+  code <- character(); inside <- FALSE; keep <- FALSE
+  for (l in lines) {
+    if (!inside && grepl("^\\s*```+\\s*\\{r", l)) { inside <- TRUE; keep <- !grepl("purl\\s*=\\s*FALSE", l); next }
+    if (inside && grepl("^\\s*```+\\s*$", l)) { inside <- FALSE; next }
+    if (inside && keep) code <- c(code, l)
+  }
+  eval(parse(text = code, keep.source = FALSE), envir = envir)
+  invisible(path)
+}
+source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
+source_rmd(file.path(root, "pipeline", "loggers.Rmd"))
+```
+
+# What the readers understand
+
+| Format | How it is read |
+|---|---|
+| **Word daily log** (`.docx`), e.g. the VIMS *Oyster Priming Temperature Test – Daily Log* | The day comes from the `Date:` line (any common format; else a date in the file name). Every table with a **Tank** column gives one row per tank: its columns are matched by name (temperature, time recorded, time oysters went in / came out, initials, salinity, DO, pH, mortality, notes). A table of labels and values gives the feeding record (time fed / water off, amount fed, time water on). The text under *Additional Observations / Notes / Samples* becomes the day's notes |
+| **Tank-day spreadsheet** (`.xlsx`, `.xls`, `.csv`), e.g. the ARS *Preliminary Priming Experiment Data sheet* | Every sheet with a header row that has a **tank** (or *Treatment*) column and a **date** (or *Day*) column; one row per tank per day. Rows with nothing recorded yet (only the day, date and tank) are skipped. A long header cell that defines mortality becomes the trial's `mortality_definition` if the Trial tab has none |
+
+Tank labels are matched to the trial's **Tanks** tab ignoring case, spaces, punctuation and the word *Tank* (`Tank 25` = `25`, `30-A` = `30A`).
+
+```{r columns}
+# Column name -> field. Order matters: the first match wins. (norm_name() is from loggers.Rmd: lower case, ASCII.)
+REC_RULES <- list(
+  c("mortality is defined|defined as", ".definition"),
+  c("^day\\b|day ?(number|no|#)", "day_number"),
+  c("^date\\b", "obs_date"),
+  c("went in|oysters? in\\b|time in\\b|^in\\b|in time|start time", "in_time"),
+  c("came out|oysters? out\\b|time out\\b|^out\\b|out time|end time", "out_time"),
+  c("time recorded|^time\\b|reading time|temp(erature)? time", ".time"),
+  c("^(tank|treatment|trt|container|bucket|replicate tank)\\b|tank (id|label|number|no)", "tank_id"),
+  c("temp.*(2|second)", "temp_2_c"),
+  c("temp", ".temp"),
+  c("salin|^sal\\b", "sal_psu"),
+  c("oxygen|\\bdo\\b|\\bodo\\b", "do_mg_l"),
+  c("^ph\\b", "ph_total"),
+  c("(number|n|no|#|count).{0,3}(dead|mort)|mortalities", "n_dead"),
+  c("mortal|dead", ".mortality"),
+  c("initial|operator|recorded by|^by$|^tech", "operator_id"),
+  c("note|comment|observ", "notes"))
+rec_field <- function(name) {
+  n <- norm_name(name)
+  if (is.na(n) || !nzchar(n)) return("skip")
+  for (r in REC_RULES) if (grepl(r[1], n, perl = TRUE)) return(if (nchar(n) > 60 && r[2] != ".definition") "skip" else r[2])
+  "skip"
+}
+# Several columns can map to the same kind (two temperatures, two initials columns, a time after each temperature)
+map_columns <- function(names_) {
+  f <- vapply(names_, rec_field, "")
+  temps <- which(f == ".temp")
+  f[temps[1]] <- "temp_1_c"; if (length(temps) > 1) f[temps[2]] <- "temp_2_c"
+  if (length(temps) > 2) f[temps[-(1:2)]] <- "skip"
+  for (j in which(f == ".time")) {                       # a time column belongs to the temperature before it
+    prev <- f[seq_len(j - 1)]; tp <- rev(which(prev %in% c("temp_1_c", "temp_2_c")))
+    f[j] <- if (length(tp)) sub("_c$", "_time", prev[tp[1]]) else "temp_1_time"
+  }
+  f[f == "temp_1_time"][duplicated(f[f == "temp_1_time"])] <- "skip"
+  unname(f)
+}
+norm_tank <- function(x) gsub("[^a-z0-9]", "", gsub("\\btanks?\\b", "", tolower(trimws(x))))
+```
+
+# Values
+
+```{r values}
+# Clock times as people write them -> HH:MM (else as written)
+rec_time <- function(x) {
+  x <- trimws(tolower(as.character(x))); out <- x
+  x2 <- gsub("\\s+", "", gsub("\\.", ":", x))
+  ampm <- ifelse(grepl("(am|a\\.m|pm|p\\.m)$", x2), ifelse(grepl("^.*p", sub("^[0-9:]+", "", x2)), "pm", "am"), "")
+  core <- sub("[ap]\\.?m\\.?$", "", x2)
+  core <- ifelse(grepl("^[0-9]{3,4}$", core), sub("^([0-9]{1,2})([0-9]{2})$", "\\1:\\2", core), core)   # 0915, 915
+  core <- ifelse(grepl("^[0-9]{1,2}$", core) & nzchar(ampm), paste0(core, ":00"), core)                  # 9am
+  ok <- grepl("^[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?$", core)
+  h <- suppressWarnings(as.integer(sub(":.*", "", core))); m <- suppressWarnings(as.integer(sub("^[0-9]+:([0-9]{2}).*$", "\\1", core)))
+  h <- ifelse(ampm == "pm" & h < 12, h + 12L, ifelse(ampm == "am" & h == 12, 0L, h))
+  good <- ok & !is.na(h) & h <= 23 & !is.na(m) & m <= 59
+  out[good] <- sprintf("%02d:%02d", h[good], m[good])
+  frac <- !good & grepl("^0?\\.[0-9]+$", x)                                    # an Excel time read as text
+  if (any(frac)) out[frac] <- substr(typed_time(x[frac]), 1, 5)
+  out[is.na(x) | !nzchar(x)] <- NA
+  out
+}
+# A number written by hand: "20.5", "20.5 C", "~21" -> "20.5"; text that isn't a number is kept (the validator reports it)
+rec_number <- function(x) {
+  x <- trimws(as.character(x)); y <- gsub(",", ".", gsub("[^0-9.,-]", "", x))
+  ok <- !is.na(x) & nzchar(y) & !is.na(suppressWarnings(as.numeric(y)))
+  x[ok] <- as.character(as.numeric(y[ok]))
+  x[!is.na(x) & !nzchar(x)] <- NA
+  x
+}
+# A date written any common way -> YYYY-MM-DD (else as written)
+rec_date <- function(x) {
+  x <- trimws(gsub("_+", "", as.character(x))); out <- typed_date(x)
+  bad <- !is.na(out) & !grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", out)
+  for (i in which(bad)) {
+    for (f in c("%m/%d/%y", "%m-%d-%Y", "%m-%d-%y", "%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%b %d %Y", "%A, %B %d, %Y")) {
+      d <- as.Date(x[i], format = f)
+      if (!is.na(d) && as.integer(format(d, "%Y")) >= 1990) { out[i] <- format(d); break }
+    }
+  }
+  out[!is.na(out) & !nzchar(out)] <- NA
+  out
+}
+# Mortality written as a count, yes/no or a tick
+rec_mortality <- function(x) {
+  x <- trimws(tolower(as.character(x)))
+  n <- suppressWarnings(as.numeric(gsub("[^0-9.]", "", x)))
+  num <- !is.na(x) & grepl("^[0-9]+$", gsub("\\s|dead|oysters?", "", x))
+  yes <- !is.na(x) & (x %in% c("y", "yes", "true", "x", "✓", "dead") | (num & n > 0))
+  no  <- !is.na(x) & (x %in% c("n", "no", "false", "none", "-", "0") | (num & n == 0))
+  data.frame(n_dead = ifelse(num, as.character(n), NA), mortality_observed = ifelse(yes, "TRUE", ifelse(no, "FALSE", ifelse(is.na(x) | !nzchar(x), NA, x))),
+             stringsAsFactors = FALSE)
+}
+```
+
+# Tables to tank-day rows
+
+`table_to_tank_days()` turns any table (a spreadsheet's rows or a Word table) whose columns include a tank into tank-day rows, keyed by tank (and date or day when the table has them).
+
+```{r tables}
+TANK_DAY_FIELDS <- c("tank_id", "obs_date", "day_number", "temp_1_c", "temp_1_time", "temp_2_c", "temp_2_time", "sal_psu", "do_mg_l",
+                     "ph_total", "in_time", "out_time", "n_dead", "mortality_observed", "operator_id", "notes")
+OBS_FIELDS <- setdiff(TANK_DAY_FIELDS, c("tank_id", "obs_date", "day_number"))
+
+table_to_tank_days <- function(header, body, rows) {
+  f <- map_columns(header)
+  out <- data.frame(.row = as.character(rows), stringsAsFactors = FALSE)
+  for (k in TANK_DAY_FIELDS) out[[k]] <- NA_character_
+  for (j in seq_along(f)) {
+    v <- trimws(body[, j]); v[!nzchar(v)] <- NA
+    k <- f[j]
+    if (k %in% c("temp_1_c", "temp_2_c", "sal_psu", "do_mg_l", "ph_total", "n_dead")) out[[k]] <- rec_number(v)
+    else if (k %in% c("temp_1_time", "temp_2_time", "in_time", "out_time")) out[[k]] <- rec_time(v)
+    else if (k == "obs_date") out[[k]] <- rec_date(v)
+    else if (k == "day_number") out[[k]] <- rec_number(v)
+    else if (k == ".mortality") { mm <- rec_mortality(v); out$n_dead <- ifelse(is.na(out$n_dead), mm$n_dead, out$n_dead); out$mortality_observed <- mm$mortality_observed }
+    else if (k == "operator_id") out[[k]] <- ifelse(is.na(out[[k]]), v, ifelse(is.na(v) | v == out[[k]], out[[k]], paste(out[[k]], v, sep = ";")))
+    else if (k %in% c("tank_id", "notes")) out[[k]] <- v
+  }
+  out$.definition <- if (any(f == ".definition")) header[f == ".definition"][1] else NA
+  out
+}
+```
+
+# Word daily logs
+
+Word files are zip archives; the text of `word/document.xml` is read with base R. Text boxes (where some forms put an *Initials* box) are read separately: an *Initials* box next to the feeding record gives who fed.
+
+```{r docx}
+xml_text <- function(x) {
+  x <- gsub("<w:tab/>", "\t", x); x <- gsub("<w:br[^>]*/>", " ", x)
+  t <- regmatches(x, gregexpr("<w:t(?: [^>]*)?>[^<]*</w:t>", x, perl = TRUE))[[1]]
+  t <- paste(sub("^<w:t[^>]*>", "", sub("</w:t>$", "", t)), collapse = "")
+  t <- gsub("&lt;", "<", gsub("&gt;", ">", gsub("&quot;", "\"", gsub("&apos;", "'", t))))
+  trimws(gsub("&amp;", "&", t))
+}
+# The body of a .docx as a list of paragraphs (type "p") and tables (type "table": a list of rows of cell texts)
+read_docx_blocks <- function(path) {
+  td <- tempfile(); dir.create(td); on.exit(unlink(td, recursive = TRUE))
+  ok <- tryCatch({ utils::unzip(path, files = "word/document.xml", exdir = td); TRUE }, error = function(e) FALSE, warning = function(w) FALSE)
+  f <- file.path(td, "word", "document.xml")
+  if (!ok || !file.exists(f)) stop("This is not a Word (.docx) file, or it is damaged. Save it again from Word as .docx")
+  x <- paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "")
+  boxes <- regmatches(x, gregexpr("<mc:Choice[^>]*>.*?</mc:Choice>", x, perl = TRUE))[[1]]
+  boxes <- vapply(boxes, function(b) paste(vapply(regmatches(b, gregexpr("<w:p[ >].*?</w:p>", b, perl = TRUE))[[1]], xml_text, ""), collapse = " "), "", USE.NAMES = FALSE)
+  x <- gsub("<mc:AlternateContent>.*?</mc:AlternateContent>", "", x, perl = TRUE)
+  x <- gsub("<w:pict>.*?</w:pict>", "", x, perl = TRUE)
+  body <- sub("^.*?<w:body>", "", sub("</w:body>.*$", "", x))
+  blocks <- list(); pos <- 1; n <- nchar(body)
+  while (pos <= n) {
+    rest <- substring(body, pos)
+    tp <- regexpr("<w:tbl>", rest); pp <- regexpr("<w:p[ >]", rest)
+    if (tp < 0 && pp < 0) break
+    if (tp > 0 && (pp < 0 || tp < pp)) {
+      # the matching </w:tbl> (tables can be nested)
+      depth <- 0; i <- tp
+      opens <- gregexpr("<w:tbl>", rest)[[1]]; closes <- gregexpr("</w:tbl>", rest)[[1]]
+      ev <- sort(c(setNames(opens, rep("o", length(opens))), setNames(closes, rep("c", length(closes)))))
+      end <- NA
+      for (k in seq_along(ev)) { if (ev[k] < tp) next; depth <- depth + if (names(ev)[k] == "o") 1 else -1; if (depth == 0) { end <- ev[k] + 7; break } }
+      tbl <- substr(rest, tp, end)
+      rows <- regmatches(tbl, gregexpr("<w:tr[ >].*?</w:tr>", tbl, perl = TRUE))[[1]]
+      cells <- lapply(rows, function(r) {
+        cs <- regmatches(r, gregexpr("<w:tc>.*?</w:tc>", r, perl = TRUE))[[1]]
+        v <- vapply(cs, function(cc) paste(vapply(regmatches(cc, gregexpr("<w:p[ >].*?</w:p>", cc, perl = TRUE))[[1]], xml_text, ""), collapse = " / ") |>
+                      sub(pattern = "^( / )+|( / )+$", replacement = ""), "", USE.NAMES = FALSE)
+        # a cell merged with the one above it (one Initials box for the whole table) carries the value above
+        attr(v, "cont") <- grepl("<w:vMerge/>|<w:vMerge w:val=\"continue\"/>", cs)
+        v
+      })
+      for (i in seq_along(cells)[-1]) for (j in which(attr(cells[[i]], "cont")))
+        if (j <= length(cells[[i - 1]]) && !nzchar(cells[[i]][j])) cells[[i]][j] <- cells[[i - 1]][j]
+      blocks[[length(blocks) + 1]] <- list(type = "table", rows = cells)
+      pos <- pos + end
+    } else {
+      end <- regexpr("</w:p>", rest)
+      blocks[[length(blocks) + 1]] <- list(type = "p", text = xml_text(substr(rest, pp, end + 5)))
+      pos <- pos + end + 5
+    }
+  }
+  attr(blocks, "boxes") <- boxes
+  blocks
+}
+
+# A Word daily log -> list(tank_days, day, problems)
+read_daily_log <- function(path) {
+  b <- read_docx_blocks(path)
+  probs <- character()
+  paras <- vapply(Filter(function(z) z$type == "p", b), function(z) z$text, "")
+  dl <- grep("^\\s*Date\\s*[:.]", paras, value = TRUE, ignore.case = TRUE)
+  date <- if (length(dl)) rec_date(sub("^\\s*Date\\s*[:.]\\s*", "", dl[1], ignore.case = TRUE)) else NA
+  if (is.na(date) || !grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", date)) {
+    fd <- regmatches(basename(path), regexpr("(20[0-9]{6})", basename(path)))
+    if (length(fd) && valid_yyyymmdd(fd)) { date <- as_iso_date(fd) } else {
+      probs <- c(probs, if (length(dl) && nzchar(gsub("[_ ]", "", sub("^\\s*Date\\s*[:.]", "", dl[1], ignore.case = TRUE))))
+        paste0("Could not read the date on the 'Date:' line ('", sub("^\\s*Date\\s*[:.]\\s*", "", dl[1], ignore.case = TRUE), "'). Write it as 12/01/2026 or 20261201")
+        else "The 'Date:' line is empty. Fill it in (or put the date in the file name as YYYYMMDD)")
+      date <- NA
+    }
+  }
+  td <- list(); day <- list(fed_time = NA, feed_amount = NA, water_on_time = NA, operator_id = NA, samples_taken = NA, notes = NA)
+  tnum <- 0
+  for (blk in Filter(function(z) z$type == "table", b)) {
+    tnum <- tnum + 1
+    rows <- blk$rows; if (!length(rows)) next
+    w <- max(lengths(rows)); g <- do.call(rbind, lapply(rows, function(r) c(r, rep("", w - length(r)))))
+    hdr <- g[1, ]; f <- map_columns(hdr)
+    if (any(f == "tank_id") && nrow(g) > 1) {
+      t <- table_to_tank_days(hdr, g[-1, , drop = FALSE], seq_len(nrow(g) - 1) + 1)
+      t$.table <- tnum
+      td[[length(td) + 1]] <- t
+    } else {
+      # a label | value table: the feeding record
+      for (i in seq_len(nrow(g))) {
+        lab <- norm_name(g[i, 1]); val <- trimws(paste(g[i, -1][nzchar(g[i, -1])], collapse = " "))
+        if (!nzchar(val)) { m <- regmatches(g[i, 1], regexpr(":\\s*\\S.*$", g[i, 1])); if (length(m)) val <- trimws(sub("^:", "", m)) }
+        if (!nzchar(val)) next
+        if (grepl("fed|water off|feed time|feeding time", lab) && !grepl("amount", lab)) day$fed_time <- rec_time(val)
+        else if (grepl("amount|how much|volume", lab)) day$feed_amount <- val
+        else if (grepl("water on", lab)) day$water_on_time <- rec_time(val)
+        else if (grepl("initial|by", lab)) day$operator_id <- val
+      }
+    }
+  }
+  # the observations: every paragraph after the observations / notes heading
+  h <- which(nchar(paras) < 80 & grepl("^\\s*[0-9.]*\\s*(additional )?(observations?|notes|samples taken)\\b", paras, ignore.case = TRUE))
+  if (length(h)) {
+    after <- paras[(h[length(h)] + 1):length(paras)]
+    after <- after[seq_along(after) <= length(after) & nzchar(trimws(after)) & !is.na(after)]
+    if (h[length(h)] < length(paras) && length(after)) {
+      day$notes <- paste(after, collapse = " ")
+      s <- grep("sampl", after, ignore.case = TRUE, value = TRUE)
+      if (length(s)) day$samples_taken <- paste(s, collapse = " ")
+    }
+  }
+  ini <- regmatches(attr(b, "boxes"), regexpr("[Ii]nitials?\\s*[:-]?\\s*[A-Za-z]{2,4}\\b", attr(b, "boxes")))
+  ini <- unique(trimws(sub("^[Ii]nitials?\\s*[:-]?\\s*", "", ini)))
+  ini <- ini[!tolower(ini) %in% c("initials", "initial")]
+  if (length(ini) && is.na(day$operator_id)) day$operator_id <- paste(ini, collapse = ";")
+  # merge the tables' rows: one row per tank
+  tank_days <- NULL
+  if (length(td)) {
+    all <- do.call(rbind, td)
+    all <- all[!is.na(all$tank_id), ]
+    keys <- unique(norm_tank(all$tank_id))
+    tank_days <- do.call(rbind, lapply(keys, function(k) {
+      d <- all[norm_tank(all$tank_id) == k, ]
+      r <- d[1, ]
+      for (col in setdiff(TANK_DAY_FIELDS, "tank_id")) {
+        v <- d[[col]][!is.na(d[[col]])]
+        r[[col]] <- if (!length(v)) NA else if (col %in% c("operator_id", "notes")) paste(unique(unlist(strsplit(v, ";"))), collapse = ";") else v[1]
+      }
+      r$.row <- paste0("table ", paste(unique(d$.table), collapse = "+"), " row ", d$.row[1])
+      r
+    }))
+    filled <- apply(tank_days[, OBS_FIELDS, drop = FALSE], 1, function(z) any(!is.na(z)))
+    tank_days <- tank_days[filled, , drop = FALSE]
+    if (!is.na(date) && nrow(tank_days)) tank_days$obs_date <- ifelse(is.na(tank_days$obs_date), date, tank_days$obs_date)
+  }
+  day_filled <- any(!is.na(unlist(day)))
+  if ((is.null(tank_days) || !nrow(tank_days)) && !day_filled) probs <- c(probs, "Nothing is filled in on this daily log")
+  day_df <- if (day_filled && !is.na(date)) data.frame(obs_date = date, day, stringsAsFactors = FALSE) else NULL
+  list(tank_days = tank_days, day = day_df, problems = probs, date = date)
+}
+```
+
+# Tank-day spreadsheets
+
+```{r sheets}
+read_tank_sheets <- function(path) {
+  grids <- list()
+  if (grepl("(?i)\\.xlsx?$", path, perl = TRUE)) {
+    for (sh in readxl::excel_sheets(path)) {
+      g <- suppressMessages(readxl::read_excel(path, sheet = sh, col_names = FALSE, col_types = "text"))
+      if (!nrow(g)) next
+      g <- as.matrix(g); g[is.na(g)] <- ""
+      grids[[sh]] <- g
+    }
+  } else grids[["csv"]] <- read_grid(path)$grid
+  out <- list(); definition <- NA
+  for (sh in names(grids)) {
+    g <- grids[[sh]]; hdr <- NA
+    for (i in seq_len(min(nrow(g), 30))) {
+      f <- map_columns(g[i, ])
+      if (any(f == "tank_id") && any(f %in% c("obs_date", "day_number"))) { hdr <- i; break }
+    }
+    if (is.na(hdr)) next
+    body <- g[-seq_len(hdr), , drop = FALSE]
+    t <- table_to_tank_days(g[hdr, ], body, seq_len(nrow(body)) + hdr)
+    if (!is.na(t$.definition[1])) definition <- t$.definition[1]
+    t <- t[!is.na(t$tank_id), , drop = FALSE]
+    filled <- apply(t[, OBS_FIELDS, drop = FALSE], 1, function(z) any(!is.na(z)))
+    t <- t[filled, , drop = FALSE]      # rows set up for days not recorded yet
+    if (nrow(t)) { t$.sheet <- sh; out[[sh]] <- t }
+  }
+  list(tank_days = if (length(out)) do.call(rbind, out) else NULL, definition = definition, found = length(out) > 0 || any(vapply(names(grids), function(sh) {
+    g <- grids[[sh]]; any(vapply(seq_len(min(nrow(g), 30)), function(i) { f <- map_columns(g[i, ]); any(f == "tank_id") && any(f %in% c("obs_date", "day_number")) }, TRUE))
+  }, TRUE)))
+}
+```
+
+# Try it
+
+```{r try, purl = FALSE}
+f <- params$files
+if (nzchar(f)) {
+  p <- if (file.exists(f)) f else file.path(root, f)
+  files <- if (dir.exists(p)) list.files(p, pattern = RECORD_RE, full.names = TRUE, ignore.case = TRUE) else p
+  for (x in files) {
+    cat("\n==", basename(x), "\n")
+    r <- tryCatch(if (grepl("(?i)\\.docx$", x, perl = TRUE)) read_daily_log(x) else read_tank_sheets(x), error = function(e) { cat("ERROR:", conditionMessage(e), "\n"); NULL })
+    if (is.null(r)) next
+    if (length(r$problems)) cat("Problems:", paste(r$problems, collapse = "; "), "\n")
+    if (!is.null(r$tank_days)) print(r$tank_days[, c(".row", TANK_DAY_FIELDS)])
+    if (!is.null(r$day)) print(r$day)
+    if (!is.null(r$definition) && !is.na(r$definition)) cat("Mortality definition:", r$definition, "\n")
+  }
+} else cat("Set the files parameter to a daily log, a data sheet or a folder of them.\n")
+```

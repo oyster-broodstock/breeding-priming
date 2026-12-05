@@ -8,7 +8,7 @@ _04 December 2026. Made by `pipeline/experiment_report.Rmd` (bp-report v1.0.0, b
 
 | | |
 |---|---|
-| Title | Cycle 1 broodstock priming, crosses, field grow-out and lab challenge (MOCK) |
+| Title | Cycle 1 broodstock, crosses, priming and field grow-out (MOCK) |
 | Node | ARS |
 | Status | in_progress |
 | Started | 2027-03-15 |
@@ -19,35 +19,39 @@ _04 December 2026. Made by `pipeline/experiment_report.Rmd` (bp-report v1.0.0, b
 |table              | rows|
 |:------------------|----:|
 |broodstock         |   18|
-|priming_events     |    8|
 |families           |    7|
 |animals            |   56|
 |ebv                |   36|
-|challenge_trials   |    1|
-|challenge_checks   |   70|
 |sensor_deployments |    1|
 |env_timeseries     |  432|
 |sensor_calibration |    6|
 |deployment_units   |   28|
 |field_survival     |   56|
 |measurements       |  140|
-|disease_qpcr       |   36|
-|samples            |   54|
+|priming_trials     |    2|
+|priming_tanks      |   15|
+|priming_events     |    8|
+|priming_tank_days  |    8|
 
 Uploads:
 
-|stream    |kind     | files|
-|:---------|:--------|-----:|
-|env       |logger   |     1|
-|lab       |table    |     2|
-|breeding  |workbook |     1|
-|challenge |workbook |     1|
-|env       |workbook |     1|
-|field     |workbook |     3|
+|stream   |kind     | files|
+|:--------|:--------|-----:|
+|env      |logger   |     1|
+|priming  |record   |     1|
+|breeding |workbook |     1|
+|env      |workbook |     1|
+|field    |workbook |     3|
+|priming  |workbook |     2|
 
 ## Validation
 
-No errors or warnings.
+0 error(s), 2 warning(s):
+
+|level   |file                                                                                                  |row   |field    |message                                                                              |
+|:-------|:-----------------------------------------------------------------------------------------------------|:-----|:--------|:------------------------------------------------------------------------------------|
+|WARNING |data/ARS/C1-ARS-breeding/raw/priming/ARS-PT002_Preliminary_Priming_Experiment_Data_sheet.xlsx::Sheet1 |11,24 |temp_1_c |More than 2 degC from the tank's target temperature; say why in notes (or flag it 3) |
+|WARNING |data/ARS/C1-ARS-breeding/raw/priming/ARS-PT002_Preliminary_Priming_Experiment_Data_sheet.xlsx::Sheet1 |11,24 |temp_2_c |More than 2 degC from the tank's target temperature; say why in notes (or flag it 3) |
 
 ## Quality flags
 
@@ -170,35 +174,39 @@ Calibrations:
 |ARS-EXO2-02 |2027-08-05 |post  |sal_psu    |35             |34.74          |      -0.26|TRUE |
 |ARS-EXO2-02 |2027-08-05 |post  |do_pct_sat |100            |100.23         |       0.23|TRUE |
 
-## Lab challenges
+## Priming
 
-![ARS-CH001](data_report_C1-ARS-breeding_20261204_files/challenge_ARS-CH001_C1-ARS-breeding.png)
+Trials:
 
-|challenge_id |tank_id  |family_id   |priming_treatment | n_start| dead| last_check_day| final_prop_surviving|
-|:------------|:--------|:-----------|:-----------------|-------:|----:|--------------:|--------------------:|
-|ARS-CH001    |ARS-CT01 |C1-ARS-F001 |CTRL              |      96|   50|             10|                0.479|
-|ARS-CH001    |ARS-CT02 |C1-ARS-F002 |CTRL              |      96|   49|             10|                0.490|
-|ARS-CH001    |ARS-CT03 |C1-ARS-F003 |CTRL              |      96|   46|             10|                0.521|
-|ARS-CH001    |ARS-CT04 |C1-ARS-F004 |IMM-PIC-VIB       |      96|   29|             10|                0.698|
-|ARS-CH001    |ARS-CT01 |C1-ARS-F005 |IMM-PIC-VIB       |      96|   33|             10|                0.656|
-|ARS-CH001    |ARS-CT02 |C1-ARS-F006 |ABIO-TPH          |      96|   48|             10|                0.500|
-|ARS-CH001    |ARS-CT03 |C1-ARS-F007 |ABIO-TPH          |      96|   49|             10|                0.490|
+|trial_id  |title                                                               |start_date |end_date   |animals                               |mortality_definition                                                                             |
+|:---------|:-------------------------------------------------------------------|:----------|:----------|:-------------------------------------|:------------------------------------------------------------------------------------------------|
+|ARS-PT001 |Cycle 1 broodstock priming in conditioning (MOCK)                   |2027-03-29 |2027-04-19 |18 broodstock in 3 conditioning tanks |NA                                                                                               |
+|ARS-PT002 |Preliminary priming experiment: 20/25/30/35 degC, 3 replicate tanks |2026-12-01 |2026-12-05 |To be filled in by ARS                |Mortality is defined as a gaping shell that when pushed/prodded does not result in valve closure |
 
-## Disease
+Priming exposures of conditioning tanks (Priming events tab):
 
-Prevalence = share of samples in which the target was detected; samples from field units are grouped by site and family.
+|conditioning_tank_id |priming_treatment | exposures|first      |last       |agent   | total_hours|target_temp_c |
+|:--------------------|:-----------------|---------:|:----------|:----------|:-------|-----------:|:-------------|
+|ARS-T02              |IMM-PIC-VIB       |         4|2027-03-29 |2027-04-19 |poly_IC |          12|14            |
+|ARS-T03              |ABIO-TPH          |         4|2027-03-29 |2027-04-19 |none    |          24|22            |
 
-|target |site_id |family_id   |  n| n_detected| prevalence| mean_log10_copies_detected|
-|:------|:-------|:-----------|--:|----------:|----------:|--------------------------:|
-|OSHV1  |PAC-NET |C1-ARS-F001 |  6|          1|       0.17|                       2.91|
-|OSHV1  |PAC-NET |C1-ARS-F002 |  6|          1|       0.17|                       2.39|
-|OSHV1  |PAC-NET |C1-ARS-F003 |  6|          3|       0.50|                       3.04|
-|OSHV1  |PAC-NET |C1-ARS-F004 |  6|          2|       0.33|                       2.04|
-|OSHV1  |PAC-NET |C1-ARS-F005 |  6|          1|       0.17|                       3.21|
-|OSHV1  |PAC-NET |C1-ARS-F006 |  6|          0|       0.00|                         NA|
+### ARS-PT002
+
+![Tank temperatures ARS-PT002](data_report_C1-ARS-breeding_20261204_files/priming_ARS-PT002_C1-ARS-breeding.png)
+
+|tank_id |priming_treatment | target_temp_c| days_recorded| readings| mean_temp_c| min_temp_c| max_temp_c| mean_minus_target| readings_off_by_2C| hours_in_tank| dead| days_with_mortality|
+|:-------|:-----------------|-------------:|-------------:|--------:|-----------:|----------:|----------:|-----------------:|------------------:|-------------:|----:|-------------------:|
+|20-A    |NA                |            20|             1|        2|       20.25|       20.0|       20.5|              0.25|                  0|             0|    0|                   0|
+|20-B    |NA                |            20|             1|        2|       20.25|       20.0|       20.5|              0.25|                  0|             0|    0|                   0|
+|25-A    |NA                |            25|             1|        2|       25.25|       25.0|       25.5|              0.25|                  0|             0|    0|                   0|
+|25-B    |NA                |            25|             1|        2|       25.00|       25.0|       25.0|              0.00|                  0|             0|    0|                   0|
+|30-A    |NA                |            30|             1|        2|       29.00|       28.0|       30.0|             -1.00|                  0|             0|    0|                   0|
+|30-B    |NA                |            30|             1|        2|       29.75|       29.5|       30.0|             -0.25|                  0|             0|    0|                   0|
+|35-A    |NA                |            35|             1|        2|       31.50|       31.0|       32.0|             -3.50|                  2|             0|    0|                   0|
+|35-B    |NA                |            35|             1|        2|       31.50|       31.5|       31.5|             -3.50|                  2|             0|    0|                   0|
 
 ## Files
 
 - Standard tables: [`data/ARS/C1-ARS-breeding/processed/`](../../../../data/ARS/C1-ARS-breeding/processed/)
-- Summary tables: [`broodstock_summary`](../../../analysis/ARS/C1-ARS-breeding/tables/broodstock_summary_C1-ARS-breeding.csv), [`families`](../../../analysis/ARS/C1-ARS-breeding/tables/families_C1-ARS-breeding.csv), [`ebv_summary`](../../../analysis/ARS/C1-ARS-breeding/tables/ebv_summary_C1-ARS-breeding.csv), [`survival_by_unit`](../../../analysis/ARS/C1-ARS-breeding/tables/survival_by_unit_C1-ARS-breeding.csv), [`survival_by_family`](../../../analysis/ARS/C1-ARS-breeding/tables/survival_by_family_C1-ARS-breeding.csv), [`survival_by_treatment`](../../../analysis/ARS/C1-ARS-breeding/tables/survival_by_treatment_C1-ARS-breeding.csv), [`growth_by_family`](../../../analysis/ARS/C1-ARS-breeding/tables/growth_by_family_C1-ARS-breeding.csv), [`env_summary`](../../../analysis/ARS/C1-ARS-breeding/tables/env_summary_C1-ARS-breeding.csv), [`sensor_deployments`](../../../analysis/ARS/C1-ARS-breeding/tables/sensor_deployments_C1-ARS-breeding.csv), [`calibration`](../../../analysis/ARS/C1-ARS-breeding/tables/calibration_C1-ARS-breeding.csv), [`challenge_survival`](../../../analysis/ARS/C1-ARS-breeding/tables/challenge_survival_C1-ARS-breeding.csv), [`disease_prevalence`](../../../analysis/ARS/C1-ARS-breeding/tables/disease_prevalence_C1-ARS-breeding.csv)
+- Summary tables: [`broodstock_summary`](../../../analysis/ARS/C1-ARS-breeding/tables/broodstock_summary_C1-ARS-breeding.csv), [`families`](../../../analysis/ARS/C1-ARS-breeding/tables/families_C1-ARS-breeding.csv), [`ebv_summary`](../../../analysis/ARS/C1-ARS-breeding/tables/ebv_summary_C1-ARS-breeding.csv), [`survival_by_unit`](../../../analysis/ARS/C1-ARS-breeding/tables/survival_by_unit_C1-ARS-breeding.csv), [`survival_by_family`](../../../analysis/ARS/C1-ARS-breeding/tables/survival_by_family_C1-ARS-breeding.csv), [`survival_by_treatment`](../../../analysis/ARS/C1-ARS-breeding/tables/survival_by_treatment_C1-ARS-breeding.csv), [`growth_by_family`](../../../analysis/ARS/C1-ARS-breeding/tables/growth_by_family_C1-ARS-breeding.csv), [`env_summary`](../../../analysis/ARS/C1-ARS-breeding/tables/env_summary_C1-ARS-breeding.csv), [`sensor_deployments`](../../../analysis/ARS/C1-ARS-breeding/tables/sensor_deployments_C1-ARS-breeding.csv), [`calibration`](../../../analysis/ARS/C1-ARS-breeding/tables/calibration_C1-ARS-breeding.csv), [`priming_tank_summary`](../../../analysis/ARS/C1-ARS-breeding/tables/priming_tank_summary_C1-ARS-breeding.csv), [`priming_events_summary`](../../../analysis/ARS/C1-ARS-breeding/tables/priming_events_summary_C1-ARS-breeding.csv)
 

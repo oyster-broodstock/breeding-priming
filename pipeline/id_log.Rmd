@@ -5,7 +5,7 @@ output:
     code_folding: hide
 ---
 
-Rebuilds `metadata/ID_LOG.md`: for each node, every kind of ID in use (broodstock, families, tagged animals, units, samples, priming events, challenges, sensors), how many there are, the highest number used and the **next free** one. Uploaders look there before giving out new IDs. The `Experiment reports` workflow runs this on every pull request that changes uploads.
+Rebuilds `metadata/ID_LOG.md`: for each node, every kind of ID in use (broodstock, families, tagged animals, units, priming trials, priming events, sensors), how many there are, the highest number used and the **next free** one. Uploaders look there before giving out new IDs. The `Experiment reports` workflow runs this on every pull request that changes uploads.
 
 ```bash
 Rscript -e 'rmarkdown::render("pipeline/id_log.Rmd", output_dir = "outputs/html")'
@@ -34,6 +34,7 @@ source_rmd <- function(path, envir = parent.frame()) {
 }
 source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
 source_rmd(file.path(root, "pipeline", "loggers.Rmd"))
+source_rmd(file.path(root, "pipeline", "records.Rmd"))
 source_rmd(file.path(root, "pipeline", "build.Rmd"))
 ```
 
@@ -52,9 +53,8 @@ KINDS <- list(
   list("Families", "families", "family_id", "^(.*-F)([0-9]+)$", 3),
   list("Tagged animals (per family)", "animals", "animal_id", "^(.*-T)([0-9]+)$", 4),
   list("Units (per site)", "deployment_units", "unit_id", "^(.*-U)([0-9]+)$", 3),
-  list("Samples", "samples", "sample_id", "^(.*-S)([0-9]+)$", 5),
-  list("Priming events", "priming_events", "priming_event_id", "^(.*-PE)([0-9]+)$", 4),
-  list("Challenges", "challenge_trials", "challenge_id", "^(.*-CH)([0-9]+)$", 3))
+  list("Priming trials", "priming_trials", "trial_id", "^(.*-PT)([0-9]+)$", 3),
+  list("Priming events", "priming_events", "priming_event_id", "^(.*-PE)([0-9]+)$", 4))
 rows <- list()
 for (k in KINDS) {
   x <- ids(k[[2]], k[[3]]); x <- x[!is.na(x) & x != "NA" & grepl(k[[4]], x)]

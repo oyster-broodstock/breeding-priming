@@ -1,0 +1,1 @@
+trial_id,tank_id,obs_date,day_number,temp_1_c,temp_1_time,temp_2_c,temp_2_time,sal_psu,do_mg_l,ph_total,in_time,out_time,exposure_h,n_dead,mortality_observed,operator_id,qc_flag,notes

@@ -1,0 +1,3 @@
+conditioning_tank_id,priming_treatment,exposures,first,last,agent,total_hours,target_temp_c
+VIMS-T02,IMM-PIC,5,2027-03-15,2027-04-12,poly_IC,10,20
+VIMS-T03,THERM,5,2027-03-15,2027-04-04,none,5,38

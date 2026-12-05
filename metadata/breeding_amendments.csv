@@ -40,3 +40,55 @@ add_field,sensor_deployments,qc_flag,n_flagged,QC flag,integer,,vocab:qc_flag,Y,
 add_field,sensor_deployments,notes,qc_flag,Free text,string,,,N,,Shared,breeding-priming repo (2026-12-04),Proposed,
 modify_field,env_timeseries,sensor_id,,,,,FK sensors.sensor_id,,,,,Proposed,Every sensor and handheld meter is registered in metadata/sensors.csv
 modify_field,sensor_calibration,sensor_id,,,,,FK sensors.sensor_id,,,,,Proposed,Every sensor and handheld meter is registered in metadata/sensors.csv
+add_table,priming_trials,,,one priming trial or test (its tanks and daily records are in the other priming tables),raw,,trial_id,,,,Node,Proposed,priming workbook Trial tab (breeding-priming repo 2026-12-04)
+add_field,priming_trials,trial_id,,Priming trial code,string,,{node}-PT{nnn},Y,VIMS-PT002,Shared,breeding-priming repo (2026-12-04),Proposed,Assigned by the node; next free number in metadata/ID_LOG.md
+add_field,priming_trials,title,trial_id,What the trial is,string,,max 200 chars,Y,Priming temperature test (25/30/35 degC),Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_trials,animals,title,"Which oysters (life stage, source, families or broodstock) and how many",string,,max 500 chars,Y,"Adult broodstock, VIMS ABC 2025 line, 10 per tank",Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_trials,start_date,animals,First day of the trial (day 1),date,,,Y,2026-12-01,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_trials,end_date,start_date,Last day of the trial,date,,,N,2026-12-05,Shared,breeding-priming repo (2026-12-04),Proposed,NA while it is running
+add_field,priming_trials,mortality_definition,end_date,How a dead oyster was recognised,string,,max 300 chars,N,Gaping shell that does not close when prodded,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_trials,protocol,mortality_definition,Protocol or SOP followed (name and version),string,,max 200 chars,N,VIMS priming temperature test draft V3,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_trials,qc_flag,protocol,QC flag,integer,,vocab:qc_flag,Y,1,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_trials,notes,qc_flag,Free text,string,,,N,,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_table,priming_tanks,,,one tank (or replicate container) of a priming trial,raw,,trial_id + tank_id,,,,Node,Proposed,priming workbook Tanks tab
+add_field,priming_tanks,trial_id,,Priming trial,string,,FK priming_trials.trial_id,Y,VIMS-PT002,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tanks,tank_id,trial_id,"Tank label, exactly as written on the records (e.g. Tank 25, 30-A)",string,,max 30 chars,Y,Tank 25,Shared,breeding-priming repo (2026-12-04),Proposed,"Records match tanks ignoring case, spaces and the word Tank"
+add_field,priming_tanks,priming_treatment,tank_id,Priming treatment of the oysters in this tank,categorical,,vocab:priming_treatment,N,THERM,Shared,breeding-priming repo (2026-12-04),Proposed,Empty for an exploratory test
+add_field,priming_tanks,target_temp_c,priming_treatment,Target temperature,decimal,degC,,Y,25,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tanks,target_salinity_psu,target_temp_c,Target salinity,decimal,PSU,,N,20,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tanks,target_ph_total,target_salinity_psu,Target pH,decimal,pH (total scale),,N,,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tanks,replicate,target_ph_total,Replicate label,string,,max 10 chars,N,A,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tanks,contents,replicate,"Oysters in the tank: broodstock or family IDs (separate with ;), or a description",string,,max 500 chars,N,C1-VIMS-B0001;C1-VIMS-B0002,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tanks,n_animals_start,contents,Oysters in the tank at the start,integer,count,>=0,N,10,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tanks,qc_flag,n_animals_start,QC flag,integer,,vocab:qc_flag,Y,1,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tanks,notes,qc_flag,Free text,string,,,N,,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_table,priming_tank_days,,,one tank on one day of a priming trial: conditions measured; oysters in and out; mortality,raw,,trial_id + tank_id + obs_date,,,,Node,Proposed,priming workbook Tank days tab or the node's own daily records (Word daily log; tank-day spreadsheet)
+add_field,priming_tank_days,trial_id,,Priming trial,string,,FK priming_trials.trial_id,Y,VIMS-PT002,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tank_days,tank_id,trial_id,Tank (as on the Tanks tab),string,,max 30 chars,Y,Tank 25,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tank_days,obs_date,tank_id,Day,date,,,Y,2026-12-01,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tank_days,day_number,obs_date,Day of the trial (1 = start_date),integer,,1-n,N,1,Shared,breeding-priming repo (2026-12-04),Proposed,Worked out from the trial's start_date when empty
+add_field,priming_tank_days,temp_1_c,day_number,First temperature reading of the day,decimal,degC,,N,25.4,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tank_days,temp_1_time,temp_1_c,Clock time of the first reading,string,,HH:MM,N,08:40,Shared,breeding-priming repo (2026-12-04),Proposed,local time
+add_field,priming_tank_days,temp_2_c,temp_1_time,Second temperature reading of the day,decimal,degC,,N,25.1,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tank_days,temp_2_time,temp_2_c,Clock time of the second reading,string,,HH:MM,N,15:10,Shared,breeding-priming repo (2026-12-04),Proposed,local time
+add_field,priming_tank_days,sal_psu,temp_2_time,Salinity,decimal,PSU,,N,20.1,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tank_days,do_mg_l,sal_psu,Dissolved oxygen,decimal,mg/L,,N,7.2,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tank_days,ph_total,do_mg_l,pH,decimal,pH (total scale),,N,,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tank_days,in_time,ph_total,Clock time the oysters went in (exposure start),string,,HH:MM,N,09:00,Shared,breeding-priming repo (2026-12-04),Proposed,local time
+add_field,priming_tank_days,out_time,in_time,Clock time the oysters came out,string,,HH:MM,N,12:00,Shared,breeding-priming repo (2026-12-04),Proposed,local time; earlier than in_time means the next day
+add_field,priming_tank_days,exposure_h,out_time,Hours in the tank (out_time - in_time),decimal,h,>=0,N,3,Shared,breeding-priming repo (2026-12-04),Proposed,Worked out from in_time and out_time when empty
+add_field,priming_tank_days,n_dead,exposure_h,Oysters found dead that day,integer,count,>=0,N,0,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tank_days,mortality_observed,n_dead,Any dead oyster found that day,boolean,,,N,FALSE,Shared,breeding-priming repo (2026-12-04),Proposed,Use when only yes/no was recorded
+add_field,priming_tank_days,operator_id,mortality_observed,Who recorded (operator codes or initials; separate with ;),string,,max 50 chars,N,AH;JS,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tank_days,qc_flag,operator_id,QC flag,integer,,vocab:qc_flag,Y,1,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_tank_days,notes,qc_flag,Free text,string,,,N,,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_table,priming_days,,,one day of a priming trial: feeding and the day's observations and samples,raw,,trial_id + obs_date,,,,Node,Proposed,priming workbook Daily log tab or the node's Word daily log
+add_field,priming_days,trial_id,,Priming trial,string,,FK priming_trials.trial_id,Y,VIMS-PT002,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_days,obs_date,trial_id,Day,date,,,Y,2026-12-01,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_days,day_number,obs_date,Day of the trial (1 = start_date),integer,,1-n,N,1,Shared,breeding-priming repo (2026-12-04),Proposed,Worked out from the trial's start_date when empty
+add_field,priming_days,fed_time,day_number,Clock time fed (water off),string,,HH:MM,N,13:00,Shared,breeding-priming repo (2026-12-04),Proposed,local time
+add_field,priming_days,feed_amount,fed_time,What and how much was fed,string,,max 100 chars,N,2 L Shellfish Diet 1800,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_days,water_on_time,feed_amount,Clock time the water went back on,string,,HH:MM,N,15:00,Shared,breeding-priming repo (2026-12-04),Proposed,local time
+add_field,priming_days,operator_id,water_on_time,Who recorded (operator codes or initials; separate with ;),string,,max 50 chars,N,AH,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_days,samples_taken,operator_id,Samples taken that day,string,,max 300 chars,N,,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,priming_days,notes,samples_taken,Observations and anything else,string,,,N,,Shared,breeding-priming repo (2026-12-04),Proposed,

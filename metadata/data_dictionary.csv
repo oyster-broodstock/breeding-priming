@@ -352,3 +352,51 @@ sensor_deployments,n_readings,7,Readings kept (inside the deployment window),int
 sensor_deployments,n_flagged,8,Readings with qartod_flag 3 or 4,integer,count,>=0,,no,,"[0,)",,,yes,12,shared,,,breeding-priming repo (2026-12-04),Proposed,Written by the pipeline
 sensor_deployments,qc_flag,9,QC flag,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,breeding-priming repo (2026-12-04),Proposed,
 sensor_deployments,notes,10,Free text,string,,,,no,,,,,no,,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_trials,trial_id,1,Priming trial code,string,,{node}-PT{nnn},,no,^(UW|VIMS|TAMU|ARS|NOAA)-PT[0-9]{3}$,,,,yes,VIMS-PT002,shared,pk,,breeding-priming repo (2026-12-04),Proposed,Assigned by the node; next free number in metadata/ID_LOG.md
+priming_trials,title,2,What the trial is,string,,max 200 chars,,no,,,,200,yes,Priming temperature test (25/30/35 degC),shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_trials,animals,3,"Which oysters (life stage, source, families or broodstock) and how many",string,,max 500 chars,,no,,,,500,yes,"Adult broodstock, VIMS ABC 2025 line, 10 per tank",shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_trials,start_date,4,First day of the trial (day 1),date,,,,no,,,,,yes,2026-12-01,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_trials,end_date,5,Last day of the trial,date,,,,no,,,,,no,2026-12-05,shared,,,breeding-priming repo (2026-12-04),Proposed,NA while it is running
+priming_trials,mortality_definition,6,How a dead oyster was recognised,string,,max 300 chars,,no,,,,300,no,Gaping shell that does not close when prodded,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_trials,protocol,7,Protocol or SOP followed (name and version),string,,max 200 chars,,no,,,,200,no,VIMS priming temperature test draft V3,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_trials,qc_flag,8,QC flag,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_trials,notes,9,Free text,string,,,,no,,,,,no,,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tanks,trial_id,1,Priming trial,string,,FK priming_trials.trial_id,,no,,,,,yes,VIMS-PT002,shared,pk,priming_trials.trial_id,breeding-priming repo (2026-12-04),Proposed,
+priming_tanks,tank_id,2,"Tank label, exactly as written on the records (e.g. Tank 25, 30-A)",string,,max 30 chars,,no,,,,30,yes,Tank 25,shared,pk,,breeding-priming repo (2026-12-04),Proposed,"Records match tanks ignoring case, spaces and the word Tank"
+priming_tanks,priming_treatment,3,Priming treatment of the oysters in this tank,categorical,,vocab:priming_treatment,priming_treatment,no,,,,,no,THERM,shared,,,breeding-priming repo (2026-12-04),Proposed,Empty for an exploratory test
+priming_tanks,target_temp_c,4,Target temperature,decimal,degC,,,no,,,,,yes,25,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tanks,target_salinity_psu,5,Target salinity,decimal,PSU,,,no,,,,,no,20,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tanks,target_ph_total,6,Target pH,decimal,pH (total scale),,,no,,,,,no,,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tanks,replicate,7,Replicate label,string,,max 10 chars,,no,,,,10,no,A,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tanks,contents,8,"Oysters in the tank: broodstock or family IDs (separate with ;), or a description",string,,max 500 chars,,no,,,,500,no,C1-VIMS-B0001;C1-VIMS-B0002,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tanks,n_animals_start,9,Oysters in the tank at the start,integer,count,>=0,,no,,"[0,)",,,no,10,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tanks,qc_flag,10,QC flag,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tanks,notes,11,Free text,string,,,,no,,,,,no,,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,trial_id,1,Priming trial,string,,FK priming_trials.trial_id,,no,,,,,yes,VIMS-PT002,shared,pk,priming_trials.trial_id,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,tank_id,2,Tank (as on the Tanks tab),string,,max 30 chars,,no,,,,30,yes,Tank 25,shared,pk,,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,obs_date,3,Day,date,,,,no,,,,,yes,2026-12-01,shared,pk,,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,day_number,4,Day of the trial (1 = start_date),integer,,1-n,,no,,"[1,)",,,no,1,shared,,,breeding-priming repo (2026-12-04),Proposed,Worked out from the trial's start_date when empty
+priming_tank_days,temp_1_c,5,First temperature reading of the day,decimal,degC,,,no,,,,,no,25.4,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,temp_1_time,6,Clock time of the first reading,string,,HH:MM,,no,^([01][0-9]|2[0-3]):[0-5][0-9]$,,,,no,08:40,shared,,,breeding-priming repo (2026-12-04),Proposed,local time
+priming_tank_days,temp_2_c,7,Second temperature reading of the day,decimal,degC,,,no,,,,,no,25.1,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,temp_2_time,8,Clock time of the second reading,string,,HH:MM,,no,^([01][0-9]|2[0-3]):[0-5][0-9]$,,,,no,15:10,shared,,,breeding-priming repo (2026-12-04),Proposed,local time
+priming_tank_days,sal_psu,9,Salinity,decimal,PSU,,,no,,,,,no,20.1,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,do_mg_l,10,Dissolved oxygen,decimal,mg/L,,,no,,,,,no,7.2,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,ph_total,11,pH,decimal,pH (total scale),,,no,,,,,no,,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,in_time,12,Clock time the oysters went in (exposure start),string,,HH:MM,,no,^([01][0-9]|2[0-3]):[0-5][0-9]$,,,,no,09:00,shared,,,breeding-priming repo (2026-12-04),Proposed,local time
+priming_tank_days,out_time,13,Clock time the oysters came out,string,,HH:MM,,no,^([01][0-9]|2[0-3]):[0-5][0-9]$,,,,no,12:00,shared,,,breeding-priming repo (2026-12-04),Proposed,local time; earlier than in_time means the next day
+priming_tank_days,exposure_h,14,Hours in the tank (out_time - in_time),decimal,h,>=0,,no,,"[0,)",,,no,3,shared,,,breeding-priming repo (2026-12-04),Proposed,Worked out from in_time and out_time when empty
+priming_tank_days,n_dead,15,Oysters found dead that day,integer,count,>=0,,no,,"[0,)",,,no,0,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,mortality_observed,16,Any dead oyster found that day,boolean,,,,no,,,,,no,FALSE,shared,,,breeding-priming repo (2026-12-04),Proposed,Use when only yes/no was recorded
+priming_tank_days,operator_id,17,Who recorded (operator codes or initials; separate with ;),string,,max 50 chars,,no,,,,50,no,AH;JS,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,qc_flag,18,QC flag,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_tank_days,notes,19,Free text,string,,,,no,,,,,no,,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_days,trial_id,1,Priming trial,string,,FK priming_trials.trial_id,,no,,,,,yes,VIMS-PT002,shared,pk,priming_trials.trial_id,breeding-priming repo (2026-12-04),Proposed,
+priming_days,obs_date,2,Day,date,,,,no,,,,,yes,2026-12-01,shared,pk,,breeding-priming repo (2026-12-04),Proposed,
+priming_days,day_number,3,Day of the trial (1 = start_date),integer,,1-n,,no,,"[1,)",,,no,1,shared,,,breeding-priming repo (2026-12-04),Proposed,Worked out from the trial's start_date when empty
+priming_days,fed_time,4,Clock time fed (water off),string,,HH:MM,,no,^([01][0-9]|2[0-3]):[0-5][0-9]$,,,,no,13:00,shared,,,breeding-priming repo (2026-12-04),Proposed,local time
+priming_days,feed_amount,5,What and how much was fed,string,,max 100 chars,,no,,,,100,no,2 L Shellfish Diet 1800,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_days,water_on_time,6,Clock time the water went back on,string,,HH:MM,,no,^([01][0-9]|2[0-3]):[0-5][0-9]$,,,,no,15:00,shared,,,breeding-priming repo (2026-12-04),Proposed,local time
+priming_days,operator_id,7,Who recorded (operator codes or initials; separate with ;),string,,max 50 chars,,no,,,,50,no,AH,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_days,samples_taken,8,Samples taken that day,string,,max 300 chars,,no,,,,300,no,,shared,,,breeding-priming repo (2026-12-04),Proposed,
+priming_days,notes,9,Observations and anything else,string,,,,no,,,,,no,,shared,,,breeding-priming repo (2026-12-04),Proposed,

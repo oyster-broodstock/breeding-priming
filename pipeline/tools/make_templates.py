@@ -7,7 +7,7 @@ Writes:
   docs/templates/workbook_columns.csv          every tab and column of every workbook, and the dictionary field each
                                                fills. pipeline/build.Rmd reads this file, so it is the one place the
                                                workbook layout is defined.
-  docs/templates/<kind>_TEMPLATE.xlsx          the five workbooks people fill in (breeding, field, env, challenge, lab),
+  docs/templates/<kind>_TEMPLATE.xlsx          the four workbooks people fill in (breeding, field, env, priming),
                                                with a "Start here" tab, drop-down lists and a note on every column
   docs/templates/<table>_TEMPLATE.csv          one CSV per table, for nodes that upload standard tables instead
   docs/templates/experiment_README.md          (not rewritten if it exists)
@@ -36,10 +36,9 @@ OUT = os.path.join(ROOT, "docs", "templates")
 # workbook -> (raw/ subfolder, file name, what it is for, [(tab, table)])
 WORKBOOKS = {
     "breeding": ("breeding", "breeding_<EXPERIMENT_ID>_v<n>.xlsx",
-                 "Parents, priming, crosses, tagged offspring and breeding values. One workbook per cycle: add rows as "
+                 "Parents, crosses, tagged offspring and breeding values. One workbook per cycle: add rows as "
                  "the cycle goes on and upload the whole workbook again as the next version (_v2, _v3 ...).",
-                 [("Broodstock", "broodstock"), ("Priming", "priming_events"), ("Families", "families"),
-                  ("Animals", "animals"), ("EBV", "ebv")]),
+                 [("Broodstock", "broodstock"), ("Families", "families"), ("Animals", "animals"), ("EBV", "ebv")]),
     "field": ("field", "field_<EXPERIMENT_ID>_<YYYYMMDD>.xlsx",
               "Field grow-out: the units (bags, baskets, cages) when they are deployed, then survival counts and "
               "growth measurements. One workbook per field day (date = the day in the field).",
@@ -48,12 +47,13 @@ WORKBOOKS = {
             "Environment: which logger was where (with its exported file in the same folder), readings taken by hand, "
             "and sensor calibrations. One workbook per logger download trip (date = the day the loggers came out).",
             [("Deployments", "sensor_deployments"), ("Handheld", "env_timeseries"), ("Calibration", "sensor_calibration")]),
-    "challenge": ("challenge", "challenge_<EXPERIMENT_ID>_<challenge_id>.xlsx",
-                  "One lab challenge: its conditions and the mortality checks.",
-                  [("Trial", "challenge_trials"), ("Checks", "challenge_checks")]),
-    "lab": ("lab", "lab_<EXPERIMENT_ID>_<YYYYMMDD>.xlsx",
-            "Tissue samples and disease qPCR results (date = the day the samples were collected or run).",
-            [("Samples", "samples"), ("Disease qPCR", "disease_qpcr")]),
+    "priming": ("priming", "priming_<EXPERIMENT_ID>_<trial_id>.xlsx",
+                "One priming trial or test: what it is (Trial), its tanks and their target conditions (Tanks), and "
+                "the priming exposures of conditioning tanks (Priming events). The daily records can go on the Tank days "
+                "and Daily log tabs, or stay in your own daily log files (a Word daily log, a tank-day spreadsheet) "
+                "uploaded next to this workbook with the trial ID at the start of their names.",
+                [("Trial", "priming_trials"), ("Tanks", "priming_tanks"), ("Tank days", "priming_tank_days"),
+                 ("Daily log", "priming_days"), ("Priming events", "priming_events")]),
 }
 
 # Fields people may leave empty; the pipeline fills them in
@@ -63,6 +63,9 @@ AUTO = {
     ("measurements", "measurement_id"): "Leave empty: made from the unit (or animal), the date and the row order, "
                                         "e.g. C1-VIMS-ATL-YRK-U001-20271019-01",
     ("field_survival", "months_post_spawn"): "Leave empty: worked out from the family's spawn date",
+    ("priming_tank_days", "day_number"): "Leave empty: worked out from the trial's start_date",
+    ("priming_days", "day_number"): "Leave empty: worked out from the trial's start_date",
+    ("priming_tank_days", "exposure_h"): "Leave empty: worked out from in_time and out_time",
 }
 AUTO_QC = "Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
 
@@ -124,6 +127,8 @@ def help_text(f):
         what += f", {f['unit']}"
     if f["type"] == "date":
         what += ". YYYYMMDD"
+    if f["format"] == "HH:MM":
+        what += ". HH:MM, 24 h, local time"
     if f["vocab"]:
         what += ". Pick from the list"
     if f["multivalue"] == "yes":
@@ -200,7 +205,7 @@ def main():
             ("6. To correct an uploaded workbook, upload the whole workbook again with _v2 (then _v3 ...) at the end "
              "of the name. Never edit an uploaded file.", False),
             ("", False),
-            ("Full guide: docs/upload_guide.md in the breeding-priming repository.", False),
+            ("Help: docs/upload_guide.md (how to upload) and docs/data_types.md (every tab and column) in the breeding-priming repository.", False),
             ("", False),
             ("Every column", True),
         ]

@@ -1,6 +1,8 @@
 # Technical guide
 
-For data managers, analysts and repo admins: how the pipeline, the data dictionary and the validator work, and the one-time GitHub settings. **Uploaders don't need this page**; they use the [upload guide](upload_guide.md).
+For data managers, analysts and repo admins: how the pipeline, the data dictionary and the validator work, and the one-time GitHub settings. **Uploaders don't need this page**; they use the [upload guide](upload_guide.md) (how to upload) and [what to upload](data_types.md) (the workbooks).
+
+**Data manager's jobs uploaders don't do:** set up each node's experiment folder for a new cycle (folder, `README.md` from `docs/templates/experiment_README.md`, a row in `metadata/experiments.csv`); add new sensors to `metadata/sensors.csv` (an unregistered sensor is a warning in the upload's check, so register it before merging); add sites to the hub site list; delete misplaced files before merging.
 
 [← Back to the main page](../README.md)
 
@@ -16,6 +18,7 @@ The pipeline is R Markdown notebooks in base R (plus `readxl` to read workbooks)
 data/<NODE>/<EXP>/raw/<folder>/      workbooks, logger files, standard CSVs
         │   pipeline/build.Rmd          build_experiment(): workbook tabs and CSVs → dictionary tables
         │     pipeline/loggers.Rmd       read_logger(), qartod(): logger exports → env_timeseries
+        │     pipeline/records.Rmd       read_daily_log(), read_tank_sheets(): priming records → priming_tank_days, priming_days
         │   pipeline/validate.Rmd       the same reading, then every rule; posts the PR comment
         ▼
 data/<NODE>/<EXP>/processed/{table}_{EXP}_{YYYYMMDD}_v1.csv
@@ -30,6 +33,7 @@ metadata/ID_LOG.md                                      pipeline/id_log.Rmd
 |---|---|
 | `oystercap.Rmd` | Shared helpers: constants (nodes, time zones, upload folders, file-name patterns), reading CSV as text, the dictionary, dates and times, the file inventory, `load_table()`, `write_csv_std()` |
 | `loggers.Rmd` | Reads logger exports of any brand; the automatic quality tests |
+| `records.Rmd` | Reads the nodes' own priming records: Word daily logs and tank-day spreadsheets |
 | `build.Rmd` | Uploads → standard tables (`build_experiment()`, `write_processed()`); run it to rebuild `processed/` |
 | `validate.Rmd` | Every check, the PR comment and the annotations |
 | `experiment_report.Rmd` | Rebuilds, validates and writes the summary tables, figures and dated data report per experiment |
@@ -48,13 +52,15 @@ metadata/ID_LOG.md                                      pipeline/id_log.Rmd
 
 Every row keeps `.file` (`path::Tab`) and `.row` (the Excel row), so the validator's messages point at the cell people typed.
 
-**Versions.** The newest version of each workbook (per date or challenge) and of each standard table (per date) is used; older versions stay in `raw/` as the record. The breeding workbook has one series per experiment, so its newest version is the whole truth.
+**Versions.** The newest version of each workbook (per date or trial), of each priming record file (by name, `_v<n>` before the extension) and of each standard table (per date) is used; older versions stay in `raw/` as the record. The breeding workbook has one series per experiment, so its newest version is the whole truth.
 
 **Loggers.** Each Deployments row names a logger file in the same `raw/env/` folder. `read_logger()` finds the header (the first line with a date/time column and a parameter column), maps column names to `env_parameter` codes (`PARAM_RULES`), converts °F and feet, and works out the clock: from the header (`GMT-04:00`, `(EDT)`, `UTC`), else `logger_clock` on the Deployments row, else the node's local time (with a warning). Readings outside the deployment window are dropped and counted in the deployment's `notes`. `qartod()` then flags each reading (worst of: gross range 4, suspect range 3, spike 3, flat line 3, missing 9); limits are at the top of the *Automatic quality tests* section of `loggers.Rmd`. Handheld readings get the range test only. Each env workbook's readings go into their own `env_timeseries_<EXP>_<workbook date>_v1.csv`, so no file grows past GitHub's limits.
 
+**Priming records.** Files in `raw/priming/` named `<trial_id>_<anything>.docx|xlsx|xls|csv` are read after the workbooks, for the trial on a Trial tab of this experiment. A `.docx` is unzipped and its `word/document.xml` read with base R: the `Date:` line (else a date in the file name), every table with a tank column (columns mapped by name with `REC_RULES`; a cell merged with the one above, such as one Initials box for a whole table, takes the value above), a label/value table for feeding, and the paragraphs under the observations heading. A spreadsheet or CSV is read sheet by sheet: the header is the first row with a tank and a date (or day) column; rows with nothing recorded are skipped; a long header cell defining mortality fills the trial's `mortality_definition` when empty. Tank labels are matched to the Tanks tab with `norm_tank()` (case, spaces, punctuation and the word *tank* ignored). Then `day_number` and `obs_date` are filled from each other and the trial's `start_date`, and `exposure_h` from `in_time` and `out_time` (an out time before the in time is the next day).
+
 **Processed files** are deleted and rewritten on every build, one per table, named with the experiment's `start_date` from `metadata/experiments.csv` (`env_timeseries`: one per env workbook). They are never edited by hand. Analysts read them with `load_table("field_survival")`.
 
-**Data report** (`experiment_report.Rmd`): broodstock by treatment and sex; families with units and numbers stocked; EBV means by trait and treatment; survival per unit (live / (stocked − removed so far)), per family and per treatment, with a figure per site; units missing a count on the site's latest field day; growth by family; environment summary and time-series figure (flagged readings marked); deployments and calibrations; challenge survival curves; disease prevalence by target, site and family; the validation result and the quality-flag counts.
+**Data report** (`experiment_report.Rmd`): broodstock by treatment and sex; families with units and numbers stocked; EBV means by trait and treatment; survival per unit (live / (stocked − removed so far)), per family and per treatment, with a figure per site; units missing a count on the site's latest field day; growth by family; environment summary and time-series figure (flagged readings marked); deployments and calibrations; priming trials: exposures per conditioning tank, and per trial a tank-temperature figure against the targets, a tank summary (mean, range, readings more than 2 °C off target, hours in the tank, deaths) and the daily log; the validation result and the quality-flag counts.
 
 ## 2. Data dictionary
 
@@ -73,16 +79,17 @@ The dictionary is **shared with predictive-phenotyping**, which is its home: the
 - `ebv`: a new table, one breeding value of one parent or family for one trait from one genetic evaluation (`subject_type`, `subject_id`, `trait`, `ebv`, `ebv_unit`, `accuracy`, `evaluation_date`, `evaluation_model`, `qc_flag`, `notes`), and the vocabulary `ebv_trait`. Each node calculates its own EBVs. The shared `families.ebv_source` column (a single number) is left as it is.
 - `sensors`: a registry (`metadata/sensors.csv`) of every logger, sonde and handheld meter; `env_timeseries.sensor_id` and `sensor_calibration.sensor_id` now reference it.
 - `sensor_deployments`: a processed table, one sensor at one site for one period, built from the Deployments tab (with `n_readings` and `n_flagged`).
+- Priming trials: `priming_trials` (one trial, ID `<NODE>-PT###`), `priming_tanks` (one tank of a trial: label, treatment, target conditions, oysters), `priming_tank_days` (one tank on one day: two temperature readings with times, salinity, DO, pH, in and out times, hours, deaths, initials) and `priming_days` (one day: feeding, samples, observations). Clock times in these tables are local `HH:MM` strings. The shared `priming_events` table stays for the structured protocol exposures of conditioning tanks; its tab moved from the breeding workbook to the priming workbook.
 
 ## 3. Validator rules
 
 `validate.Rmd` reads every experiment with `build_experiment()` and then checks:
 
-- **Layout:** files only in `raw/<folder>/` (nodes: `breeding`, `field`, `env`, `challenge`, `lab`; hub: `sites`) and `processed/`; workbook names and folders match; standard tables in their folder; logger files only in `env/`; nothing over 50 MB; README and registration of each experiment.
+- **Layout:** files only in `raw/<folder>/` (nodes: `breeding`, `field`, `env`, `priming`; hub: `sites`) and `processed/`; workbook names and folders match; standard tables in their folder; logger files only in `env/`; priming records only in `priming/`, named with a trial ID of the folder's node; no scans or PDFs; nothing over 50 MB; README and registration of each experiment.
 - **Reading:** missing columns, unreadable workbooks or CSVs, logger files missing, unreadable or with no readings in the window, unknown logger clocks, logger files nobody names.
 - **Every field** (from the dictionary): required, restricted tier, type, vocabulary, ID pattern, range, length; duplicate keys; `qc_flag` 3/4 explained in `notes`.
-- **Breeding-priming rules:** IDs carry the folder's node and the experiment's cycle; broodstock node and cycle; pair crosses have dam and sire, batch crosses `parent_ids`; dam female, sire male, parents conditioned before the spawn (warnings); unit IDs contain their site; units deployed after the spawn, with the family's priming treatment (warning); counts after deployment and before retrieval, live count never up, full counts add up (warning); measurements after deployment; challenge checks after the start, `n_at_risk` consistent (warning); a calibration within 30 days of each deployment, ≤ 10 % of a logger's readings flagged (warnings).
-- **Keys and links:** primary keys unique across files; every reference found (sites in the hub list, sensors in the registry, families, broodstock, units, samples, `ebv.subject_id` by `subject_type`).
+- **Breeding-priming rules:** IDs carry the folder's node and the experiment's cycle; broodstock node and cycle; pair crosses have dam and sire, batch crosses `parent_ids`; dam female, sire male, parents conditioned before the spawn (warnings); unit IDs contain their site; units deployed after the spawn, with the family's priming treatment (warning); counts after deployment and before retrieval, live count never up, full counts add up (warning); measurements after deployment; priming tank-days on a tank of the trial's Tanks tab, within the trial's dates and matching `day_number` (warnings), tank temperatures within 2 °C of target (warning), deaths no more than the oysters in the tank, both in and out times written (warning); a calibration within 30 days of each deployment, ≤ 10 % of a logger's readings flagged (warnings).
+- **Keys and links:** primary keys unique across files; every reference found, except a sensor not yet in `metadata/sensors.csv`, which is a warning for the data manager (sites in the hub list, sensors in the registry, families, broodstock, units, priming trials, `ebv.subject_id` by `subject_type`).
 - **Write-once:** a merged raw file changed or deleted is an error unless the PR has the `raw-change-approved` label.
 
 Known, accepted warnings go in `metadata/known_warnings.csv`.
@@ -103,5 +110,5 @@ After any change to `pipeline/`, run the tests and the validator; the **Validate
 ```bash
 Rscript -e 'e <- new.env(); rmarkdown::render("pipeline/tests/test_pipeline.Rmd", output_dir = "outputs/html", envir = e); quit(status = as.integer(e$fails > 0))'
 Rscript -e 'e <- new.env(); rmarkdown::render("pipeline/validate.Rmd", output_dir = "outputs/html", envir = e); quit(status = as.integer(e$n_err > 0))'
-python3 pipeline/tests/fixtures/make_fixtures.py      # after changing the templates or the mock data
+python3 pipeline/tests/fixtures/make_fixtures.py      # after changing the templates or the mock data (needs openpyxl and python-docx)
 ```

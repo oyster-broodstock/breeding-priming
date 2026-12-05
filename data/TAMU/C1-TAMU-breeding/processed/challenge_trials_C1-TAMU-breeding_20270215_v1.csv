@@ -1,2 +1,0 @@
-challenge_id,challenge_type,target_temp_c,target_salinity_psu,target_ph_total,size_class,start_datetime,end_rule
-TAMU-CH001,low_salinity,34,2,NA,6-10 mm,2027-07-15T08:00:00-05:00,60% mortality or <=2 deaths/3 d

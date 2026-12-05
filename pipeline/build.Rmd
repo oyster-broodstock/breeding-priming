@@ -14,12 +14,14 @@ This notebook turns what people upload into each experiment's `raw/` folders int
 
 ```
 data/<NODE>/<EXPERIMENT_ID>/raw/
-  breeding/   breeding_<EXP>_v<n>.xlsx         Broodstock, Priming, Families, Animals, EBV  → broodstock, priming_events, families, animals, ebv
+  breeding/   breeding_<EXP>_v<n>.xlsx         Broodstock, Families, Animals, EBV           → broodstock, families, animals, ebv
   field/      field_<EXP>_<YYYYMMDD>.xlsx      Units, Counts, Measurements                  → deployment_units, field_survival, measurements
   env/        env_<EXP>_<YYYYMMDD>.xlsx        Deployments (+ the logger files), Handheld, Calibration
                                                                                              → sensor_deployments, env_timeseries, sensor_calibration
-  challenge/  challenge_<EXP>_<challenge_id>.xlsx   Trial, Checks                            → challenge_trials, challenge_checks
-  lab/        lab_<EXP>_<YYYYMMDD>.xlsx        Samples, Disease qPCR                        → samples, disease_qpcr
+  priming/    priming_<EXP>_<trial_id>.xlsx    Trial, Tanks, Tank days, Daily log, Priming events
+                                                                                             → priming_trials, priming_tanks, priming_tank_days, priming_days, priming_events
+              <trial_id>_<anything>.docx|xlsx|csv   the node's own daily logs and data sheets (records.Rmd)
+                                                                                             → priming_tank_days, priming_days
   any folder: {table}_{EXP}_{YYYYMMDD}_v{n}.csv, a standard table (dictionary columns) for that folder's tables
         │
         ▼  build_experiment()   (this notebook)
@@ -56,6 +58,7 @@ source_rmd <- function(path, envir = parent.frame()) {
 }
 source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
 source_rmd(file.path(root, "pipeline", "loggers.Rmd"))
+source_rmd(file.path(root, "pipeline", "records.Rmd"))
 ```
 
 # Workbook layout
@@ -164,6 +167,7 @@ tab_to_table <- function(tab, table, spec_tab, dd, node, exp, label) {
       if (type == "decimal") v <- clean_number(v)
       if (type == "integer") v <- clean_number(v, integer = TRUE)
       if (type == "boolean") v <- ifelse(toupper(v) %in% YES, "TRUE", ifelse(toupper(v) %in% NO, "FALSE", v))
+      if (fields$format[k] == "HH:MM") v <- rec_time(v)
     }
     # filled in by the pipeline when left empty
     if (f == "qc_flag") v[is.na(v)] <- "1"
@@ -343,6 +347,74 @@ build_experiment <- function(root, node_dir, exp, dd = read_dictionary(root), sp
       r <- read_std_csv(path, f$table, dd, f$path, probs); probs <- r$probs
       add(f$table, r$df, if (f$table == "env_timeseries") f$file_date else NA)
     }
+  }
+
+  # the node's own priming records (Word daily logs, tank-day sheets): newest version of each, after the workbooks
+  recs <- inv[inv$kind == "record" & inv$stage == "raw" & inv$stream %in% "priming", ]
+  if (nrow(recs)) {
+    stem <- sub("_v[0-9]+(\\.[A-Za-z]+)$", "\\1", recs$file)
+    ver <- as.integer(ifelse(grepl("_v[0-9]+\\.[A-Za-z]+$", recs$file), sub("^.*_v([0-9]+)\\.[A-Za-z]+$", "\\1", recs$file), "1"))
+    recs <- recs[ave(ver, stem, FUN = max) == ver, ]
+  }
+  for (i in seq_len(nrow(recs))) {
+    f <- recs[i, ]; path <- file.path(root, f$path); trial <- toupper(f$record_trial)
+    trials <- tabs$priming_trials
+    pr <- function(level, msg, file = f$path, row = "", field = "") probs[nrow(probs) + 1, ] <<- list(level, file, row, field, msg)
+    if (is.null(trials) || !trial %in% trials$trial_id) {
+      pr("ERROR", paste0("Trial ", trial, " is not on the Trial tab of a priming workbook in this folder. Upload priming_", exp, "_", trial,
+                         ".xlsx with the trial's Trial and Tanks tabs (the file name's first part is the trial ID)")); next
+    }
+    docx <- grepl("(?i)\\.docx$", f$file, perl = TRUE)
+    r <- tryCatch(if (docx) read_daily_log(path) else read_tank_sheets(path), error = function(e) e)
+    if (inherits(r, "error")) { pr("ERROR", paste0("Could not read this file: ", conditionMessage(r))); next }
+    if (docx) for (m in r$problems) pr(if (grepl("^Nothing", m)) "WARNING" else "ERROR", m)
+    if (!docx && !isTRUE(r$found)) { pr("ERROR", "Couldn't find a header row with a tank (or Treatment) column and a Date (or Day) column. One row per tank per day, column names in one row"); next }
+    if (!docx && !is.na(r$definition)) {
+      j <- which(trials$trial_id == trial & trials$mortality_definition == "NA")
+      if (length(j)) tabs$priming_trials$mortality_definition[j] <- r$definition
+    }
+    td <- r$tank_days
+    if (!is.null(td) && nrow(td)) {
+      out <- data.frame(trial_id = rep(trial, nrow(td)), stringsAsFactors = FALSE)
+      for (k in dd$field[dd$table == "priming_tank_days"][-1]) out[[k]] <- if (k %in% names(td)) td[[k]] else NA
+      out$qc_flag <- "1"
+      out[] <- lapply(out, function(v) { v <- as.character(v); v[is.na(v)] <- "NA"; v })
+      out$.file <- if (docx) f$path else paste0(f$path, "::", td$.sheet)
+      out$.row <- td$.row
+      add("priming_tank_days", out)
+    }
+    if (!is.null(r$day)) {
+      dy <- data.frame(trial_id = trial, obs_date = r$day$obs_date, day_number = NA, fed_time = r$day$fed_time, feed_amount = r$day$feed_amount,
+                       water_on_time = r$day$water_on_time, operator_id = r$day$operator_id, samples_taken = r$day$samples_taken, notes = r$day$notes,
+                       stringsAsFactors = FALSE)
+      dy[] <- lapply(dy, function(v) { v <- as.character(v); v[is.na(v)] <- "NA"; v })
+      dy$.file <- f$path; dy$.row <- "feeding record"
+      add("priming_days", dy[, c(dd$field[dd$table == "priming_days"], ".file", ".row")])
+    }
+  }
+  # priming: tank labels as on the Tanks tab, day numbers and dates from the trial's start, hours of exposure
+  trials <- tabs$priming_trials; tanks <- tabs$priming_tanks
+  for (t in c("priming_tank_days", "priming_days")) {
+    d <- tabs[[t]]; if (is.null(d)) next
+    if (t == "priming_tank_days" && !is.null(tanks)) {
+      key <- paste(d$trial_id, norm_tank(d$tank_id)); m <- match(key, paste(tanks$trial_id, norm_tank(tanks$tank_id)))
+      d$tank_id[!is.na(m)] <- tanks$tank_id[m[!is.na(m)]]
+      tin <- rec_time(d$in_time); tout <- rec_time(d$out_time)
+      ok <- d$exposure_h == "NA" & grepl("^[0-9]{2}:[0-9]{2}$", tin) & grepl("^[0-9]{2}:[0-9]{2}$", tout)
+      mins <- function(z) as.integer(substr(z, 1, 2)) * 60 + as.integer(substr(z, 4, 5))
+      dur <- (mins(tout[ok]) - mins(tin[ok])) / 60; dur[dur < 0] <- dur[dur < 0] + 24
+      d$exposure_h[ok] <- as.character(round(dur, 2))
+    }
+    if (!is.null(trials)) {
+      st <- as.Date(trials$start_date[match(d$trial_id, trials$trial_id)], optional = TRUE)
+      od <- as.Date(ifelse(grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", d$obs_date), d$obs_date, NA), optional = TRUE)
+      dn <- suppressWarnings(as.integer(d$day_number))
+      need_day <- d$day_number == "NA" & !is.na(od) & !is.na(st)
+      d$day_number[need_day] <- as.character(as.integer(od[need_day] - st[need_day]) + 1L)
+      need_date <- d$obs_date == "NA" & !is.na(dn) & !is.na(st)
+      d$obs_date[need_date] <- format(st[need_date] + dn[need_date] - 1L)
+    }
+    tabs[[t]] <- d
   }
 
   # months_post_spawn from the family's spawn date

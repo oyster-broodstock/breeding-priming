@@ -1,0 +1,6 @@
+trial_id,obs_date,day_number,fed_time,feed_amount,water_on_time,operator_id,samples_taken,notes
+VIMS-PT002,2026-12-01,1,13:00,2 L Shellfish Diet 1800,15:00,NA,NA,MOCK DATA. All oysters closed after the prime.
+VIMS-PT002,2026-12-02,2,13:00,2 L Shellfish Diet 1800,15:00,NA,NA,MOCK DATA. One oyster gaping in Tank 35 at 12:10; removed.
+VIMS-PT002,2026-12-03,3,13:00,2 L Shellfish Diet 1800,15:00,NA,NA,"MOCK DATA. Tank 35 heater tripped overnight; temperature low in the morning, reset at 08:55."
+VIMS-PT002,2026-12-04,4,13:00,2 L Shellfish Diet 1800,15:00,NA,MOCK DATA. 3 gill samples taken from each tank after the prime.,MOCK DATA. 3 gill samples taken from each tank after the prime.
+VIMS-PT002,2026-12-05,5,13:00,2 L Shellfish Diet 1800,15:00,NA,NA,MOCK DATA. Last day of the test.

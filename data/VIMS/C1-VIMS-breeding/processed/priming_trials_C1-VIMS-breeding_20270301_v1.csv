@@ -1,0 +1,3 @@
+trial_id,title,animals,start_date,end_date,mortality_definition,protocol,qc_flag,notes
+VIMS-PT001,Cycle 1 broodstock priming in conditioning (MOCK),18 broodstock in 3 conditioning tanks,2027-03-15,2027-04-12,NA,Oyster CAP C1 priming protocol (mock),1,MOCK DATA
+VIMS-PT002,"Priming temperature test, 25/30/35 degC, 3 h a day (MOCK)","Spare adult broodstock, 10 per tank (mock)",2026-12-01,2026-12-05,NA,"VIMS Oyster Priming Temperature Test daily log, draft V3",1,MOCK DATA: daily records are the Word daily logs

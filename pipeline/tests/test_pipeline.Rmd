@@ -36,6 +36,7 @@ source_rmd <- function(path, envir = parent.frame()) {
 }
 source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
 source_rmd(file.path(root, "pipeline", "loggers.Rmd"))
+source_rmd(file.path(root, "pipeline", "records.Rmd"))
 source_rmd(file.path(root, "pipeline", "build.Rmd"))
 fails <- 0
 check <- function(what, ok) {
@@ -77,14 +78,33 @@ q <- qartod(data.frame(sensor_id = "S", parameter = "sal_psu", time = Sys.time()
 check("Range: 55 PSU fails (4), 44 suspect (3), 20 passes", identical(q$qartod_flag, c(4L, 3L, 1L)))
 ```
 
+# Priming records
+
+```{r records}
+r <- read_daily_log(file.path(fx, "records", "daily_log_filled.docx"))
+td <- r$tank_days
+check("Word daily log: date written out in words", all(td$obs_date == "2026-12-02"))
+check("Word daily log: times like 8:50am and 12:10 pm", td$temp_1_time[td$tank_id == "Tank 35"] == "08:50" && td$out_time[td$tank_id == "Tank 35"] == "12:10")
+check("Word daily log: the merged Initials box applies to every tank", all(td$operator_id == "AH;JS"))
+check("Word daily log: '30.1 C' read as 30.1", td$temp_1_c[td$tank_id == "Tank 30"] == "30.1")
+check("Word daily log: feeding record and notes", r$day$fed_time == "13:00" && r$day$water_on_time == "15:00" && grepl("gill samples", r$day$samples_taken))
+r <- read_daily_log(file.path(fx, "records", "daily_log_20261203_nodate.docx"))
+check("Word daily log: empty Date line, date taken from the file name", identical(r$date, "2026-12-03") && !length(r$problems))
+r <- read_tank_sheets(file.path(fx, "records", "tank_days_other_names.csv"))
+check("Tank-day CSV with other column names: empty day skipped", nrow(r$tank_days) == 2)
+check("Tank-day CSV: 0915 read as 09:15, Dead read as a count", r$tank_days$temp_1_time[1] == "09:15" && identical(r$tank_days$n_dead, c("0", "2")))
+check("Tank labels match ignoring case and the word Tank", norm_tank("tank 25") == norm_tank("Tank 25") && norm_tank("30-A") == norm_tank("30a"))
+```
+
 # Build of the mock data
 
 ```{r build}
 dd <- read_dictionary(root); spec <- read_wb_spec(root)
 b <- build_experiment(root, "VIMS", "C1-VIMS-breeding", dd, spec)
 check("Mock VIMS builds without problems", nrow(b$problems) == 0)
-check("Every expected table", all(c("broodstock", "priming_events", "families", "ebv", "deployment_units", "field_survival", "measurements",
-                                    "sensor_deployments", "env_timeseries", "sensor_calibration", "samples", "disease_qpcr") %in% names(b$tables)))
+check("Every expected table", all(c("broodstock", "families", "ebv", "deployment_units", "field_survival", "measurements", "sensor_deployments",
+                                    "env_timeseries", "sensor_calibration", "priming_trials", "priming_tanks", "priming_tank_days", "priming_days",
+                                    "priming_events") %in% names(b$tables)))
 pe <- b$tables$priming_events
 check("Local date + time -> ISO with the node's offset (EDT in March after the DST change)", pe$start_datetime[1] == "2027-03-15T09:00:00-04:00")
 fs <- b$tables$field_survival
@@ -98,6 +118,14 @@ check("Readings by hand become env_timeseries rows", sum(ev$sensor_id == "VIMS-Y
 check("HOBO spike flagged", any(ev$sensor_id == "VIMS-HOBO03" & ev$qartod_flag == "3" & grepl("spike", ev$qartod_tests_failed)))
 t <- b$tables$broodstock
 check("Broodstock node and cycle filled in from the folder", all(t$node == "VIMS") && all(t$cycle == "C1"))
+ptd <- b$tables$priming_tank_days
+check("Five VIMS Word daily logs give 15 tank-days", sum(ptd$trial_id == "VIMS-PT002") == 15)
+check("Day numbers and hours in the tank worked out", all(ptd$day_number %in% as.character(1:5)) && all(ptd$exposure_h == "3"))
+check("Daily logs give the feeding record and notes", nrow(b$tables$priming_days) == 5 && all(b$tables$priming_days$fed_time == "13:00"))
+a <- build_experiment(root, "ARS", "C1-ARS-breeding", dd, spec)
+check("ARS data sheet: rows with nothing recorded skipped", sum(a$tables$priming_tank_days$trial_id == "ARS-PT002") == 8)
+check("ARS data sheet: mortality definition taken from the header", grepl("gaping shell", a$tables$priming_trials$mortality_definition[a$tables$priming_trials$trial_id == "ARS-PT002"]))
+check("ARS data sheet: Treatment column read as the tank", all(a$tables$priming_tank_days$tank_id %in% c(paste0(rep(c(20, 25, 30, 35), each = 3), "-", c("A", "B", "C")))))
 ```
 
 # Validator on broken uploads
@@ -121,7 +149,10 @@ check("Misspelt logger file", has("::Deployments", "is not in raw/env/"))
 check("Pair cross without a dam", has("::Families", "A pair cross needs dam_id and sire_id"))
 check("Unreadable clock time", has("::Priming", "clock time"))
 check("Photo in raw/", has("photo.jpg", "Put photos, PDFs"))
-check("Standard table in the wrong folder", has("breeding/samples_", "belongs in raw/lab/"))
+check("Standard table in the wrong folder", has("field/priming_tanks_", "belongs in raw/priming/"))
+check("Daily log with a tank not on the Tanks tab", has("VIMS-PT002_daily_log_20261206.docx", "Tank not on the Tanks tab of trial VIMS-PT002"))
+check("Daily log without the trial ID in its name", has("daily_log_20261207.docx", "Start the file name with the trial ID"))
+check("Scanned notebook page", has("notebook_page_scan.pdf", "Scans and photos of notebook pages go on Drive"))
 check("No errors outside the broken experiment", !any(iss$level == "ERROR" & !grepl("C1-VIMS-breeding", iss$file)))
 check("Unused logger file warned about", has("VIMS-HOBO03_20270721.csv", "not named in any", "WARNING"))
 unlink(tmp, recursive = TRUE)

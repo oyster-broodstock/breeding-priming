@@ -1,0 +1,16 @@
+trial_id,tank_id,priming_treatment,target_temp_c,target_salinity_psu,target_ph_total,replicate,contents,n_animals_start,qc_flag,notes
+ARS-PT001,ARS-T01,CTRL,14,NA,NA,NA,C1-ARS-B0001;C1-ARS-B0002;C1-ARS-B0003;C1-ARS-B0004;C1-ARS-B0005;C1-ARS-B0006,6,1,MOCK DATA
+ARS-PT001,ARS-T02,IMM-PIC-VIB,14,NA,NA,NA,C1-ARS-B0007;C1-ARS-B0008;C1-ARS-B0009;C1-ARS-B0010;C1-ARS-B0011;C1-ARS-B0012,6,1,MOCK DATA
+ARS-PT001,ARS-T03,ABIO-TPH,22,NA,NA,NA,C1-ARS-B0013;C1-ARS-B0014;C1-ARS-B0015;C1-ARS-B0016;C1-ARS-B0017;C1-ARS-B0018,6,1,MOCK DATA
+ARS-PT002,20-A,NA,20,NA,NA,A,NA,NA,1,Example data sheet from ARS
+ARS-PT002,20-B,NA,20,NA,NA,B,NA,NA,1,Example data sheet from ARS
+ARS-PT002,20-C,NA,20,NA,NA,C,NA,NA,1,Example data sheet from ARS
+ARS-PT002,25-A,NA,25,NA,NA,A,NA,NA,1,Example data sheet from ARS
+ARS-PT002,25-B,NA,25,NA,NA,B,NA,NA,1,Example data sheet from ARS
+ARS-PT002,25-C,NA,25,NA,NA,C,NA,NA,1,Example data sheet from ARS
+ARS-PT002,30-A,NA,30,NA,NA,A,NA,NA,1,Example data sheet from ARS
+ARS-PT002,30-B,NA,30,NA,NA,B,NA,NA,1,Example data sheet from ARS
+ARS-PT002,30-C,NA,30,NA,NA,C,NA,NA,1,Example data sheet from ARS
+ARS-PT002,35-A,NA,35,NA,NA,A,NA,NA,1,Example data sheet from ARS
+ARS-PT002,35-B,NA,35,NA,NA,B,NA,NA,1,Example data sheet from ARS
+ARS-PT002,35-C,NA,35,NA,NA,C,NA,NA,1,Example data sheet from ARS
