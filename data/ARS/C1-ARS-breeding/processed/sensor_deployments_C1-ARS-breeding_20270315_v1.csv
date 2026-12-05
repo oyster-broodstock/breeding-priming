@@ -1,0 +1,2 @@
+sensor_id,site_id,deploy_datetime,retrieve_datetime,depth_m,logger_file,n_readings,n_flagged,qc_flag,notes
+ARS-EXO2-02,PAC-NET,2027-08-01T16:30:00-07:00,2027-08-04T16:30:00-07:00,1,ARS-EXO2-02_20270804.csv,72,2,1,"MOCK DATA. 3 reading time(s) outside the deployment window dropped. columns not used: Site Name; Cond µS/cm; SpCond µS/cm; pH mV; Battery V. clock: local, America/Los_Angeles (env workbook)"

@@ -1,0 +1,436 @@
+---
+title: "Build: uploads → standard tables"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: hide
+params:
+  experiment: ""
+  write: TRUE
+---
+
+This notebook turns what people upload into each experiment's `raw/` folders into the standard tables of the data dictionary, written to the experiment's `processed/` folder. It is also a function library: `validate.Rmd` and `experiment_report.Rmd` load it with `source_rmd()` and call `build_experiment()`.
+
+```
+data/<NODE>/<EXPERIMENT_ID>/raw/
+  breeding/   breeding_<EXP>_v<n>.xlsx         Broodstock, Priming, Families, Animals, EBV  → broodstock, priming_events, families, animals, ebv
+  field/      field_<EXP>_<YYYYMMDD>.xlsx      Units, Counts, Measurements                  → deployment_units, field_survival, measurements
+  env/        env_<EXP>_<YYYYMMDD>.xlsx        Deployments (+ the logger files), Handheld, Calibration
+                                                                                             → sensor_deployments, env_timeseries, sensor_calibration
+  challenge/  challenge_<EXP>_<challenge_id>.xlsx   Trial, Checks                            → challenge_trials, challenge_checks
+  lab/        lab_<EXP>_<YYYYMMDD>.xlsx        Samples, Disease qPCR                        → samples, disease_qpcr
+  any folder: {table}_{EXP}_{YYYYMMDD}_v{n}.csv, a standard table (dictionary columns) for that folder's tables
+        │
+        ▼  build_experiment()   (this notebook)
+data/<NODE>/<EXPERIMENT_ID>/processed/{table}_{EXP}_{YYYYMMDD}_v1.csv     one file per table (env_timeseries: one per env workbook)
+```
+
+**Run it**
+
+```bash
+Rscript -e 'rmarkdown::render("pipeline/build.Rmd", output_dir = "outputs/html")'                                         # every experiment
+Rscript -e 'rmarkdown::render("pipeline/build.Rmd", output_dir = "outputs/html", params = list(experiment = "C1-VIMS-breeding"))'
+```
+
+```{r setup, include = FALSE, purl = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = TRUE, comment = "")
+root <- Sys.getenv("OYSTERCAP_ROOT", "")
+if (!nzchar(root)) {
+  root <- normalizePath(getwd())
+  while (!file.exists(file.path(root, "metadata", "data_dictionary.csv"))) {
+    if (dirname(root) == root) stop("Knit this file from inside the breeding-priming repo")
+    root <- dirname(root)
+  }
+}
+source_rmd <- function(path, envir = parent.frame()) {
+  lines <- readLines(path, warn = FALSE)
+  code <- character(); inside <- FALSE; keep <- FALSE
+  for (l in lines) {
+    if (!inside && grepl("^\\s*```+\\s*\\{r", l)) { inside <- TRUE; keep <- !grepl("purl\\s*=\\s*FALSE", l); next }
+    if (inside && grepl("^\\s*```+\\s*$", l)) { inside <- FALSE; next }
+    if (inside && keep) code <- c(code, l)
+  }
+  eval(parse(text = code, keep.source = FALSE), envir = envir)
+  invisible(path)
+}
+source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
+source_rmd(file.path(root, "pipeline", "loggers.Rmd"))
+```
+
+# Workbook layout
+
+The columns of every workbook tab, and the dictionary field each fills, are in `docs/templates/workbook_columns.csv`, written by `pipeline/tools/make_templates.py` with the templates. Column names are matched without regard to case or spaces.
+
+```{r layout}
+PIPELINE_VERSION <- "bp-build v1.0.0"
+read_wb_spec <- function(root) {
+  s <- read_csv_text(file.path(root, "docs", "templates", "workbook_columns.csv"), blank_as_na = FALSE)
+  s$order <- as.integer(s$order)
+  s
+}
+IGNORED_TABS <- c("start here", "lists", "readme", "instructions", "notes")
+norm_col <- function(x) gsub("[^a-z0-9_]", "", gsub("[ .-]+", "_", tolower(trimws(x))))
+CUSTOM_TABS <- c("Deployments", "Handheld")
+# How a dictionary field is labelled in a workbook (datetimes are typed as two columns)
+wb_label <- function(spec, table, field) {
+  s <- spec[spec$table == table & spec$field == field & !spec$tab %in% CUSTOM_TABS, ]
+  if (!nrow(s)) return(field)
+  paste(unique(s$column), collapse = "/")
+}
+```
+
+# Reading one workbook
+
+Every tab is read as text, so nothing Excel did to a cell is lost. Empty rows are dropped; the row numbers in messages are Excel's.
+
+```{r read-workbook}
+new_problems <- function() data.frame(level = character(), file = character(), row = character(), field = character(),
+                                      message = character(), stringsAsFactors = FALSE)
+
+read_wb <- function(path, kind, spec, label, probs) {
+  sheets <- tryCatch(readxl::excel_sheets(path), error = function(e) NULL)
+  if (is.null(sheets)) {
+    probs[nrow(probs) + 1, ] <- list("ERROR", label, "", "", "Could not open this workbook. Save it again as .xlsx (Excel Workbook) from the template")
+    return(list(tabs = list(), probs = probs))
+  }
+  s <- spec[spec$workbook == kind, ]
+  tabs <- list()
+  for (sh in sheets) {
+    want <- unique(s$tab)[tolower(trimws(unique(s$tab))) == tolower(trimws(sh))]
+    if (!length(want)) {
+      if (!tolower(trimws(sh)) %in% IGNORED_TABS)
+        probs[nrow(probs) + 1, ] <- list("WARNING", label, "", "", paste0("Tab '", sh, "' is not a tab of the ", kind,
+                                         " workbook (", paste(unique(s$tab), collapse = ", "), ") and was not read"))
+      next
+    }
+    tab <- want[1]; tl <- paste0(label, "::", tab)
+    df <- suppressMessages(readxl::read_excel(path, sheet = sh, col_types = "text", col_names = TRUE, .name_repair = "minimal"))
+    if (!ncol(df)) next
+    df <- as.data.frame(df, stringsAsFactors = FALSE)
+    rows <- seq_len(nrow(df)) + 1
+    keep <- apply(df, 1, function(r) any(!is.na(r) & nzchar(trimws(r))))
+    df <- df[keep, , drop = FALSE]; rows <- rows[keep]
+    if (!nrow(df)) next
+    cols <- s[s$tab == tab, ]
+    nm <- norm_col(names(df))
+    extra <- names(df)[!nm %in% c(cols$column, cols$field) & nzchar(nm)]
+    if (length(extra))
+      probs[nrow(probs) + 1, ] <- list("WARNING", tl, "", "", paste0("Column(s) not in the template, not read: ", paste(extra, collapse = ", ")))
+    miss <- cols$column[cols$required == "yes" & !cols$column %in% nm & !cols$field %in% nm]
+    if (length(miss))
+      probs[nrow(probs) + 1, ] <- list("ERROR", tl, "", paste(miss, collapse = ", "),
+                                       "Required column(s) missing from this tab. Copy the header row from the template (docs/templates/)")
+    out <- data.frame(.row = as.character(rows), stringsAsFactors = FALSE)
+    for (c in unique(c(cols$column, cols$field))) {
+      j <- which(nm == c)
+      out[[c]] <- if (length(j)) trimws(as.character(df[[j[1]]])) else NA_character_
+    }
+    out[] <- lapply(out, function(v) { v[is.na(v) | !nzchar(v) | toupper(v) %in% c("NA", "N/A")] <- NA; v })
+    tabs[[tab]] <- out
+  }
+  list(tabs = tabs, probs = probs)
+}
+```
+
+# From a tab to a dictionary table
+
+```{r tab-to-table}
+clean_number <- function(x, integer = FALSE) {
+  n <- suppressWarnings(as.numeric(x))
+  ok <- !is.na(n) & !is.na(x)
+  x[ok & grepl("\\.[0-9]{8,}", x)] <- as.character(signif(n[ok & grepl("\\.[0-9]{8,}", x)], 10))   # Excel float noise
+  if (integer) x[ok & n == round(n)] <- as.character(round(n[ok & n == round(n)]))
+  x
+}
+YES <- c("Y", "YES", "TRUE", "T", "1"); NO <- c("N", "NO", "FALSE", "F", "0")
+
+tab_to_table <- function(tab, table, spec_tab, dd, node, exp, label) {
+  fields <- dd[dd$table == table, ]
+  out <- data.frame(row.names = seq_len(nrow(tab)))
+  for (k in seq_len(nrow(fields))) {
+    f <- fields$field[k]; type <- fields$type[k]
+    if (fields$access[k] %in% c("restricted", "confidential")) { out[[f]] <- rep("NA", nrow(tab)); next }
+    if (type == "datetime" && !f %in% names(tab) || type == "datetime" && all(is.na(tab[[f]]))) {
+      cols <- spec_tab$column[spec_tab$field == f]
+      dcol <- cols[grepl("_date$", cols)][1]; tcol <- cols[grepl("_time$", cols)][1]
+      d <- typed_date(if (!is.na(dcol)) tab[[dcol]] else rep(NA, nrow(tab)))
+      t <- typed_time(if (!is.na(tcol)) tab[[tcol]] else rep(NA, nrow(tab)))
+      v <- ifelse(!is.na(d) & grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", d) & !is.na(t) & grepl("^[0-9]{2}:[0-9]{2}:[0-9]{2}$", t),
+                  local_iso(d, t, NODE_TZ[[node]]), ifelse(is.na(d) & is.na(t), NA, paste0(ifelse(is.na(d), "", d), " ", ifelse(is.na(t), "", t))))
+    } else {
+      v <- if (f %in% names(tab)) tab[[f]] else rep(NA_character_, nrow(tab))
+      if (type == "date") v <- typed_date(v)
+      if (type == "decimal") v <- clean_number(v)
+      if (type == "integer") v <- clean_number(v, integer = TRUE)
+      if (type == "boolean") v <- ifelse(toupper(v) %in% YES, "TRUE", ifelse(toupper(v) %in% NO, "FALSE", v))
+    }
+    # filled in by the pipeline when left empty
+    if (f == "qc_flag") v[is.na(v)] <- "1"
+    if (table == "broodstock" && f == "node") v[is.na(v)] <- node
+    if (table == "broodstock" && f == "cycle") v[is.na(v)] <- sub("-.*", "", exp)
+    v[is.na(v)] <- "NA"
+    out[[f]] <- v
+  }
+  out$.file <- label; out$.row <- tab$.row
+  out
+}
+
+read_std_csv <- function(path, table, dd, label, probs) {
+  raw_bytes <- readBin(path, "raw", file.info(path)$size)
+  if (!validUTF8(rawToChar(raw_bytes[raw_bytes != as.raw(0)]))) {
+    probs[nrow(probs) + 1, ] <- list("ERROR", label, "", "", "File is not UTF-8 text. In Excel: File > Save As > CSV UTF-8")
+    return(list(df = NULL, probs = probs))
+  }
+  df <- tryCatch(read_csv_text(path), error = function(e) NULL)
+  if (is.null(df)) {
+    probs[nrow(probs) + 1, ] <- list("ERROR", label, "", "", "Could not read this CSV")
+    return(list(df = NULL, probs = probs))
+  }
+  want <- dd$field[dd$table == table]
+  if (!identical(names(df), want)) {
+    miss <- setdiff(want, names(df)); extra <- setdiff(names(df), want)
+    msg <- if (length(miss) || length(extra)) paste0(if (length(miss)) paste0("Missing column(s): ", paste(miss, collapse = ", "), ". ") else "",
+                                                      if (length(extra)) paste0("Unexpected column(s): ", paste(extra, collapse = ", "), ". ") else "")
+           else "Columns are out of dictionary order. "
+    probs[nrow(probs) + 1, ] <- list("ERROR", label, "1", "", paste0(msg, "Use the columns of docs/templates/", table, "_TEMPLATE.csv"))
+    return(list(df = NULL, probs = probs))
+  }
+  if (!nrow(df)) {
+    probs[nrow(probs) + 1, ] <- list("ERROR", label, "", "", "File has a header but no data rows")
+    return(list(df = NULL, probs = probs))
+  }
+  df$.file <- label; df$.row <- as.character(seq_len(nrow(df)) + 1)
+  list(df = df, probs = probs)
+}
+```
+
+# Loggers and readings by hand
+
+Each row of the env workbook's **Deployments** tab is one sensor at one site: the pipeline reads its `logger_file` (in the same `raw/env/` folder), keeps the readings between the deploy and retrieve times, converts the times to UTC, and runs the automatic quality tests (`loggers.Rmd`). Each row of the **Handheld** tab is one visit with a meter; every parameter column with a value becomes one reading.
+
+```{r env}
+HANDHELD_PARAMS <- c("temp_c", "sal_psu", "do_mg_l", "do_pct_sat", "ph_total", "chl_ug_l", "turb_fnu")
+fmt_num <- function(x) ifelse(is.na(x), "NA", formatC(x, digits = 6, format = "fg", flag = "#") |> trimws() |> sub(pattern = "\\.?0+$", replacement = "") |> sub(pattern = "^-?$", replacement = "0"))
+
+build_env <- function(dep, hh, env_dir, node, label, probs) {
+  tz <- NODE_TZ[[node]]
+  sd <- list(); ev <- list(); used <- character()
+  p <- function(level, tab, row, field, msg) probs[nrow(probs) + 1, ] <<- list(level, paste0(label, "::", tab), row, field, msg)
+  for (i in seq_len(if (is.null(dep)) 0 else nrow(dep))) {
+    r <- dep[i, ]; row <- r$.row
+    d0 <- typed_date(r$deploy_date); t0 <- typed_time(r$deploy_time)
+    deploy <- if (!is.na(d0) && !is.na(t0)) local_iso(d0, t0, tz) else NA
+    if (is.na(deploy)) { p("ERROR", "Deployments", row, "deploy_date/deploy_time", "Needs the day (YYYYMMDD) and clock time (HH:MM) the sensor went in the water"); next }
+    retrieve <- NA
+    if (!is.na(r$retrieve_date) || !is.na(r$retrieve_time)) {
+      d1 <- typed_date(r$retrieve_date); t1 <- typed_time(r$retrieve_time)
+      retrieve <- if (!is.na(d1) && !is.na(t1)) local_iso(d1, t1, tz) else NA
+      if (is.na(retrieve)) { p("ERROR", "Deployments", row, "retrieve_date/retrieve_time", "Needs both the day (YYYYMMDD) and clock time (HH:MM) it came out (or leave both empty while it is still out)"); next }
+    }
+    t_dep <- parse_iso(deploy); t_ret <- if (is.na(retrieve)) NA else parse_iso(retrieve)
+    if (!is.na(t_ret) && t_ret <= t_dep) { p("ERROR", "Deployments", row, "retrieve_date/retrieve_time", "Retrieved before it was deployed"); next }
+    notes <- if (is.na(r$notes)) character() else r$notes
+    n_keep <- 0L; n_flag <- 0L
+    f <- r$logger_file
+    if (is.na(f)) {
+      if (!is.na(retrieve)) p("ERROR", "Deployments", row, "logger_file", "Write the name of the exported logger file (put the file in this raw/env/ folder)")
+    } else if (!file.exists(file.path(env_dir, f))) {
+      near <- list.files(env_dir); near <- near[tolower(near) == tolower(f) | tolower(tools::file_path_sans_ext(near)) == tolower(tools::file_path_sans_ext(f))]
+      p("ERROR", "Deployments", row, "logger_file", paste0("Logger file '", f, "' is not in raw/env/", if (length(near)) paste0(" (did you mean '", near[1], "'?)") else ". Upload it to the same folder, and check the spelling and extension"))
+    } else {
+      used <- c(used, f)
+      lg <- tryCatch(read_logger(file.path(env_dir, f), clock = r$logger_clock, tz = tz), error = function(e) e)
+      if (inherits(lg, "error")) {
+        p("ERROR", "Deployments", row, "logger_file", paste0("Could not read '", f, "': ", conditionMessage(lg), ". Export it as CSV from the logger program, or ask the data manager"))
+      } else {
+        info <- attr(lg, "info")
+        if (grepl("assumed", info$clock))
+          p("WARNING", "Deployments", row, "logger_clock", paste0("'", f, "' doesn't say which clock its times are in; local time (", tz, ") was assumed. If the logger runs on UTC, write UTC in logger_clock"))
+        inside <- lg$time >= t_dep & (is.na(t_ret) | lg$time <= t_ret)
+        n_out <- length(unique(lg$time[!inside]))
+        if (!any(inside)) {
+          p("ERROR", "Deployments", row, "deploy_date/retrieve_date", sprintf("None of the readings in '%s' (%s to %s UTC) fall between the deploy and retrieve times. Check the dates, times and logger_clock",
+                                                                             f, utc_z(min(lg$time)), utc_z(max(lg$time))))
+        } else {
+          lg <- lg[inside, ]
+          e <- data.frame(site_id = r$site_id %||% "NA", sensor_id = r$sensor_id %||% "NA", time = lg$time, datetime_utc = utc_z(lg$time),
+                          parameter = lg$parameter, value = lg$value, depth_m = clean_number(r$depth_m %||% "NA"), stringsAsFactors = FALSE)
+          e <- e[order(e$parameter, e$time), ]
+          e <- cbind(e, qartod(e))
+          e$value <- fmt_num(e$value)
+          e$.file <- paste0(label, "::Deployments"); e$.row <- row
+          ev[[length(ev) + 1]] <- e
+          n_keep <- length(unique(lg$time)); n_flag <- sum(e$qartod_flag %in% c(3L, 4L))
+          if (n_out) notes <- c(notes, sprintf("%d reading time(s) outside the deployment window dropped", n_out))
+          if (length(info$skipped)) notes <- c(notes, paste0("columns not used: ", paste(info$skipped[!grepl("^#$", info$skipped)], collapse = "; ")))
+          notes <- c(notes, paste0("clock: ", info$clock))
+        }
+      }
+    }
+    sd[[length(sd) + 1]] <- data.frame(sensor_id = r$sensor_id %||% "NA", site_id = r$site_id %||% "NA", deploy_datetime = deploy,
+                                       retrieve_datetime = retrieve %||% "NA", depth_m = clean_number(r$depth_m %||% "NA"),
+                                       logger_file = f %||% "NA", n_readings = as.character(n_keep), n_flagged = as.character(n_flag),
+                                       qc_flag = r$qc_flag %||% "1", notes = if (length(notes)) paste(notes, collapse = ". ") else "NA",
+                                       .file = paste0(label, "::Deployments"), .row = row, stringsAsFactors = FALSE)
+  }
+  for (i in seq_len(if (is.null(hh)) 0 else nrow(hh))) {
+    r <- hh[i, ]; row <- r$.row
+    d <- typed_date(r$date); t <- typed_time(r$time)
+    when <- if (!is.na(d) && !is.na(t)) local_iso(d, t, tz) else NA
+    if (is.na(when)) { p("ERROR", "Handheld", row, "date/time", "Needs the day (YYYYMMDD) and clock time (HH:MM) of the reading"); next }
+    vals <- unlist(r[1, intersect(HANDHELD_PARAMS, names(r)), drop = TRUE])
+    vals <- vals[!is.na(vals)]
+    if (!length(vals)) { p("WARNING", "Handheld", row, "", "Row has no readings"); next }
+    num <- suppressWarnings(as.numeric(vals))
+    for (k in which(is.na(num))) p("ERROR", "Handheld", row, names(vals)[k], "Not a number (no units in cells)")
+    tm <- parse_iso(when)
+    e <- data.frame(site_id = r$site_id %||% "NA", sensor_id = r$sensor_id %||% "NA", time = tm, datetime_utc = utc_z(tm),
+                    parameter = names(vals), value = num, depth_m = clean_number(r$depth_m %||% "NA"), stringsAsFactors = FALSE)
+    e <- cbind(e, qartod(e, series_tests = FALSE))
+    e$value <- fmt_num(e$value)
+    e$.file <- paste0(label, "::Handheld"); e$.row <- row
+    ev[[length(ev) + 1]] <- e
+  }
+  ev <- if (length(ev)) do.call(rbind, ev) else NULL
+  if (!is.null(ev)) {
+    ev$qartod_flag <- as.character(ev$qartod_flag)
+    ev <- ev[, c("site_id", "sensor_id", "datetime_utc", "parameter", "value", "depth_m", "qartod_flag", "qartod_tests_failed", ".file", ".row")]
+  }
+  list(sensor_deployments = if (length(sd)) do.call(rbind, sd) else NULL, env_timeseries = ev, used = used, probs = probs)
+}
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0 || (length(a) == 1 && is.na(a))) b else a
+```
+
+# One experiment
+
+`build_experiment()` reads the newest version of every workbook and standard table in the experiment's `raw/` folders and returns the tables, each with `.file` and `.row` (where every row came from, for the validator's messages), and the problems found while reading. Files in the wrong folder or with names the pipeline doesn't know are left to the validator.
+
+Two fields are worked out when left empty: `field_survival.months_post_spawn` (from the unit's family's spawn date) and `measurements.measurement_id` (`{unit_id or animal_id}-{YYYYMMDD}-{nn}`, numbered in row order).
+
+```{r build-experiment}
+build_experiment <- function(root, node_dir, exp, dd = read_dictionary(root), spec = read_wb_spec(root)) {
+  probs <- new_problems()
+  node <- toupper(node_dir)
+  inv <- list_data_files(root)
+  inv <- inv[inv$experiment_dir %in% exp & inv$node_dir %in% node_dir, ]
+  files <- latest_versions(inv)
+  files <- files[files$stage == "raw", ]
+  tabs <- list()
+  add <- function(t, df, group = NA) {
+    if (is.null(df) || !nrow(df)) return(invisible())
+    df$.group <- group
+    tabs[[t]] <<- if (is.null(tabs[[t]])) df else rbind(tabs[[t]][, names(df)], df)
+  }
+  env_used <- character()
+  for (i in seq_len(nrow(files))) {
+    f <- files[i, ]; path <- file.path(root, f$path)
+    if (f$kind == "workbook") {
+      if (f$wb_kind != f$stream || f$file_experiment != exp) next
+      r <- read_wb(path, f$wb_kind, spec, f$path, probs); probs <- r$probs
+      group <- if (f$wb_kind == "env") f$wb_key else NA
+      if (f$wb_kind == "env") {
+        e <- build_env(r$tabs$Deployments, r$tabs$Handheld, file.path(root, dirname(f$path)), node, f$path, probs)
+        probs <- e$probs; env_used <- c(env_used, e$used)
+        add("sensor_deployments", e$sensor_deployments, group); add("env_timeseries", e$env_timeseries, group)
+      }
+      for (tab in setdiff(names(r$tabs), CUSTOM_TABS)) {
+        st <- spec[spec$workbook == f$wb_kind & spec$tab == tab, ]
+        add(st$table[1], tab_to_table(r$tabs[[tab]], st$table[1], st, dd, node, exp, paste0(f$path, "::", tab)), group)
+      }
+    } else if (f$kind == "table") {
+      if (!f$table %in% STREAMS[[f$stream]] || f$file_experiment != exp) next
+      r <- read_std_csv(path, f$table, dd, f$path, probs); probs <- r$probs
+      add(f$table, r$df, if (f$table == "env_timeseries") f$file_date else NA)
+    }
+  }
+
+  # months_post_spawn from the family's spawn date
+  fs <- tabs$field_survival
+  if (!is.null(fs)) {
+    need <- fs$months_post_spawn == "NA"
+    if (any(need)) {
+      u <- tabs$deployment_units; fam <- tabs$families
+      fam_of <- if (is.null(u)) rep(NA, nrow(fs)) else u$family_id[match(fs$unit_id, u$unit_id)]
+      spawn <- if (is.null(fam)) rep(NA, nrow(fs)) else fam$spawn_date[match(fam_of, fam$family_id)]
+      days <- as.numeric(as.Date(fs$obs_date, optional = TRUE) - as.Date(spawn, optional = TRUE))
+      ok <- need & !is.na(days)
+      fs$months_post_spawn[ok] <- as.character(round(days[ok] / 30.4375))
+      # rows that can't be worked out stay NA: the validator says what to fill in
+      tabs$field_survival <- fs
+    }
+  }
+  # measurement_id: {unit_id or animal_id}-{YYYYMMDD}-{nn}
+  m <- tabs$measurements
+  if (!is.null(m)) {
+    need <- m$measurement_id == "NA"
+    base <- ifelse(m$animal_id != "NA", m$animal_id, m$unit_id)
+    can <- need & base != "NA" & grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", m$obs_date)
+    key <- paste0(base, "-", gsub("-", "", m$obs_date))
+    for (k in unique(key[can])) {
+      j <- which(can & key == k)
+      taken <- m$measurement_id[!need & startsWith(m$measurement_id, paste0(k, "-"))]
+      nn <- setdiff(seq_len(length(j) + length(taken)), as.integer(sub(".*-", "", taken)))[seq_along(j)]
+      m$measurement_id[j] <- sprintf("%s-%02d", k, nn)
+    }
+    tabs$measurements <- m
+  }
+  loggers <- inv$file[inv$kind == "logger" & inv$stage == "raw"]
+  list(tables = tabs, problems = probs, loggers = loggers, loggers_used = unique(env_used))
+}
+
+# Every experiment folder that has a raw/ folder: data.frame(node_dir, experiment)
+experiment_dirs <- function(root) {
+  inv <- list_data_files(root)
+  d <- unique(inv[inv$stage %in% "raw" & inv$depth >= 4, c("node_dir", "experiment_dir")])
+  d[order(d$node_dir, d$experiment_dir), ]
+}
+```
+
+# Writing the processed tables
+
+`processed/` is rebuilt from scratch: every CSV there is deleted and written again, one per table, named with the experiment's `start_date` from `metadata/experiments.csv`. `env_timeseries` is written one file per env workbook (named with the workbook's date), so no single file grows past what GitHub accepts.
+
+```{r write-processed}
+write_processed <- function(root, node_dir, exp, built, dd = read_dictionary(root)) {
+  out_dir <- file.path(root, "data", node_dir, exp, "processed")
+  dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+  old <- list.files(out_dir, pattern = "\\.csv$", full.names = TRUE)
+  if (length(old)) file.remove(old)
+  reg <- file.path(root, "metadata", "experiments.csv")
+  start <- if (file.exists(reg)) { e <- read_csv_text(reg); e$start_date[match(exp, e$experiment_id)] } else NA
+  if (is.na(start) || !valid_yyyymmdd(start)) start <- format(Sys.Date(), "%Y%m%d")
+  written <- character()
+  for (t in names(built$tables)) {
+    df <- built$tables[[t]]
+    cols <- dd$field[dd$table == t]
+    groups <- if (t == "env_timeseries") split(df, ifelse(is.na(df$.group), start, df$.group)) else list(df)
+    names(groups) <- if (t == "env_timeseries") names(groups) else start
+    for (g in names(groups)) {
+      f <- file.path(out_dir, sprintf("%s_%s_%s_v1.csv", t, exp, g))
+      write_csv_std(groups[[g]][, cols, drop = FALSE], f)
+      written <- c(written, f)
+    }
+  }
+  invisible(written)
+}
+```
+
+# Run
+
+```{r run, purl = FALSE}
+dd <- read_dictionary(root); spec <- read_wb_spec(root)
+exps <- experiment_dirs(root)
+if (nzchar(params$experiment)) exps <- exps[exps$experiment_dir %in% trimws(strsplit(params$experiment, ",")[[1]]), ]
+summary_rows <- list()
+for (i in seq_len(nrow(exps))) {
+  b <- build_experiment(root, exps$node_dir[i], exps$experiment_dir[i], dd, spec)
+  if (isTRUE(params$write)) write_processed(root, exps$node_dir[i], exps$experiment_dir[i], b, dd)
+  n <- vapply(b$tables, nrow, 0L)
+  summary_rows[[i]] <- data.frame(experiment = exps$experiment_dir[i], table = names(n), rows = n, row.names = NULL)
+  cat(sprintf("%s: %s; %d error(s), %d warning(s) while reading\n", exps$experiment_dir[i],
+              paste(sprintf("%s %d", names(n), n), collapse = ", "), sum(b$problems$level == "ERROR"), sum(b$problems$level == "WARNING")))
+  if (nrow(b$problems)) print(knitr::kable(b$problems, row.names = FALSE))
+}
+if (length(summary_rows)) knitr::kable(do.call(rbind, summary_rows), row.names = FALSE)
+```

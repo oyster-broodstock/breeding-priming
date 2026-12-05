@@ -1,7 +1,0 @@
-sensor_id,cal_date,phase,parameter,standard_value,sensor_reading,standard_lot,pass
-TAMU-EXO2-01,2027-07-04,pre,ph_total,7.0,6.98,STD-MOCK-001,TRUE
-TAMU-EXO2-01,2027-07-04,pre,sal_psu,35.0,35.32,STD-MOCK-001,TRUE
-TAMU-EXO2-01,2027-07-04,pre,do_pct_sat,100.0,100.32,STD-MOCK-001,TRUE
-TAMU-EXO2-01,2027-07-08,post,ph_total,7.0,6.97,STD-MOCK-001,TRUE
-TAMU-EXO2-01,2027-07-08,post,sal_psu,35.0,34.88,STD-MOCK-001,TRUE
-TAMU-EXO2-01,2027-07-08,post,do_pct_sat,100.0,100.68,STD-MOCK-001,TRUE

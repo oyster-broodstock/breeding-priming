@@ -1,0 +1,3 @@
+challenge_id,tank_id,family_id,priming_treatment,n_start,dead,last_check_day,final_prop_surviving
+TAMU-CH001,TAMU-CT01,C1-TAMU-F001,CTRL,96,52,10,0.458
+TAMU-CH001,TAMU-CT02,C1-TAMU-F002,LOWSAL,96,37,10,0.615

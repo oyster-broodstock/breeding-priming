@@ -1,0 +1,13 @@
+id,question,decides,context,decision,date decided
+OQ-1,"Site count and site_id list: DMP says 9 sites, plan says 6+, Cycle 1 plans 7. Dictionary needs a fixed list.",EC,Charter decision list,,
+OQ-2,Release grid size for lat_public/lon_public (generalized lease locations).,EC,Charter s8 thresholds,,
+OQ-3,"Resazurin size normalization: shell length, weight or volume? Fixed gain? Shared incubation temperature?",Gavery + node leads,Comparability across sites,,
+OQ-4,Condition index formula to use project-wide.,Node leads,DMP data types,,
+OQ-5,"pH scale (total vs NBS) for priming, challenges and sondes.","Plough/Gurr, Small",Sensor comparability,,
+OQ-6,Sensor calibration tolerances per parameter (sets sensor_calibration.pass).,Coordinator,QC protocol (MS-02),,
+OQ-7,"Partner-hatchery trial data (Taylor, Pacific Hybreed, ABC partners): Shared or Confidential tier?",EC,Charter decision list,,
+OQ-8,Whether ARS/OSU records are distinguished (node = ARS vs OSU).,Plough,,,
+OQ-9,Gamete component priming treatment codes (2-3 protocols at Pacific Hybreed and VIMS).,"Roberts, Gavery, Small",METHODS gamete section,,
+OQ-10,"Physiology assay SOPs and units (glycogen, antioxidant capacity, succinate) and which nodes run them.",Node leads,METHODS 5.3,,
+OQ-11,Final qPCR gene-expression panel and reference genes.,"Roberts, Gavery",METHODS 5.3,,
+OQ-12,Survey codebook ownership and de-identification rules (PSI/Walton/IRB).,"PSI, Walton",Charter s4,,

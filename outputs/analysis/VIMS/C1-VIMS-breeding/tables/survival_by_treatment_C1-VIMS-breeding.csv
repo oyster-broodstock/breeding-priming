@@ -1,0 +1,9 @@
+site_id,priming_treatment,months_post_spawn,n_units,mean_prop_surviving,se
+ATL-HUN,CTRL,3,4,0.861,0.008
+ATL-HUN,THERM,3,4,0.856,0.02
+ATL-HUN,CTRL,6,4,0.73,0.011
+ATL-HUN,THERM,6,4,0.758,0.018
+ATL-YRK,CTRL,3,4,0.815,0.021
+ATL-YRK,THERM,3,4,0.885,0.006
+ATL-YRK,CTRL,6,4,0.677,0.022
+ATL-YRK,THERM,6,4,0.747,0.013

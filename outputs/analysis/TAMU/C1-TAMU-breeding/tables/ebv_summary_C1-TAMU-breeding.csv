@@ -1,0 +1,5 @@
+trait,ebv_unit,subject_type,priming_treatment,ebv_n,ebv_mean,ebv_sd
+growth,mm shell length,broodstock,CTRL,6,1.103,3.462
+survival,proportion surviving,broodstock,CTRL,6,-0.012,0.057
+growth,mm shell length,broodstock,LOWSAL,6,1.037,2.445
+survival,proportion surviving,broodstock,LOWSAL,6,-0.034,0.028

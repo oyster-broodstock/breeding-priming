@@ -1,0 +1,11 @@
+# Who is automatically asked to review each part of the repo.
+# Replace the usernames below with real GitHub usernames (keep the @), then delete the leading "# ".
+# With branch protection's "Require review from Code Owners", these people must approve.
+#
+# *                @DATA-MANAGER-USERNAME
+# /metadata/       @DATA-MANAGER-USERNAME
+# /pipeline/       @DATA-MANAGER-USERNAME
+# /data/ARS/       @ARS-NODE-LEAD-USERNAME
+# /data/TAMU/      @TAMU-NODE-LEAD-USERNAME
+# /data/VIMS/      @VIMS-NODE-LEAD-USERNAME
+# /data/hub/       @COORDINATOR-USERNAME

@@ -1,0 +1,354 @@
+table,field,order,description,type,unit,format,vocab,multivalue,pattern,range,expected,max_length,required,example,access,key,references,source,status,notes
+sites,site_id,1,Unique site code,string,,ID_Scheme: site_id,,no,^(ATL|GULF|PAC)-[A-Z0-9]{3}$,,,,yes,ATL-YRK,shared,pk,,Charter s5,Draft,Primary key
+sites,site_name,2,Human-readable site name,string,,,,no,,,,,yes,VIMS C-SALT York River,shared,,,METHODS 5.2,Draft,Commercial sites use partner code in public releases
+sites,region,3,Coast,categorical,,vocab:region,region,no,,,,,yes,ATL,shared,,,,Draft,
+sites,node,4,Responsible institution,categorical,,vocab:node,node,no,,,,,yes,VIMS,shared,,,,Draft,
+sites,site_type,5,Role of the site in the design,categorical,,vocab:site_type,site_type,no,,,,,yes,field_growout,shared,,,,Draft,
+sites,partner_code,6,Coded commercial partner identifier; key held by PD's custodian,string,,P01-P99,,no,^P[0-9]{2}$,,,,cond,P03,restricted,,,Charter s5 (PDA 2),Draft,Required when site is on a commercial lease
+sites,waterbody,7,Named waterbody,string,,,,no,,,,,yes,York River,shared,,,,Draft,
+sites,lat_dd,8,"Latitude, exact",decimal,decimal degrees (WGS84),-90 to 90; 5 dp,,no,,"[-90,90]",,,yes,37.24712,restricted,,,Charter s4,Draft,Exact lease location is Restricted
+sites,lon_dd,9,"Longitude, exact",decimal,decimal degrees (WGS84),-180 to 180; 5 dp,,no,,"[-180,180]",,,yes,-76.50021,restricted,,,Charter s4,Draft,
+sites,lat_public,10,Latitude generalized to release grid,decimal,decimal degrees,rounded to grid,,no,,,,,yes,37.2,shared,,,Charter s8,Needs EC decision,Grid size is an open EC threshold
+sites,lon_public,11,Longitude generalized to release grid,decimal,decimal degrees,rounded to grid,,no,,,,,yes,-76.5,shared,,,Charter s8,Needs EC decision,
+sites,dominant_stressors,12,Stressors the site represents,string,,semicolon list from vocab:stressor,stressor,yes,,,,,no,dermo;msx,shared,,,METHODS 5.2 Ph3,Draft,
+broodstock,broodstock_id,1,Unique ID for a conditioned parent,string,,ID_Scheme: broodstock_id,,no,^(C[0-9]+|GAM)-(UW|VIMS|TAMU|ARS|NOAA)-B[0-9]{4}$,,,,yes,C1-VIMS-B0007,shared,pk,,,Draft,Primary key
+broodstock,species,2,Species,categorical,,vocab:species,species,no,,,,,yes,CVIR,shared,,,,Draft,
+broodstock,node,3,Institution holding the animal,categorical,,vocab:node,node,no,,,,,yes,VIMS,shared,,,,Draft,
+broodstock,cycle,4,Production cycle,categorical,,vocab:cycle,cycle,no,,,,,yes,C1,shared,,,Plan Yr1-3,Draft,
+broodstock,source_program,5,Breeding program of origin,categorical,,vocab:source_program,source_program,no,,,,,yes,ABC,shared,,,METHODS 5.2 Ph1,Draft,
+broodstock,source_line,6,Line or family designation in the source program,string,,program's own code,,no,,,,,yes,ABC-DEBY-2024-11,shared,,,,Needs site input,Use the program's native code; do not recode
+broodstock,physical_tag,7,Physical tag on the animal,string,,,,no,,,,,no,Y-0412,shared,,,,Draft,
+broodstock,sex,8,Sex at spawning,categorical,,vocab:sex,sex,no,,,,,cond,F,shared,,,,Draft,Required once spawned
+broodstock,ploidy,9,Ploidy,categorical,,2n | 3n | 4n,broodstock.ploidy,no,,,,,yes,2n,shared,,,"METHODS (TAMU, ARS diploid)",Draft,
+broodstock,age_months,10,Age at start of conditioning,integer,months,0-120,,no,,"[0,120]",,,no,12,shared,,,,Draft,
+broodstock,priming_treatment,11,Priming treatment assigned,categorical,,vocab:priming_treatment,priming_treatment,no,,,,,yes,IMM-PIC,shared,,,METHODS 5.2 Ph1,Draft,
+broodstock,conditioning_tank_id,12,Tank or unit during conditioning,string,,,,no,,,,,yes,VIMS-T03,shared,,,,Draft,Tank is a random effect in models
+broodstock,conditioning_start,13,Date conditioning began,date,,YYYY-MM-DD,,no,,,,,yes,2027-03-01,shared,,,,Draft,
+broodstock,shell_length_mm,14,Shell length at conditioning start,decimal,mm,1 dp,,no,,,,,no,84.2,shared,,,,Draft,
+broodstock,tissue_sample_id,15,Sample ID of tissue taken for genotyping/parentage,string,,FK samples.sample_id,,no,,,,,cond,C1-VIMS-S00031,shared,,samples.sample_id,METHODS (TAMU mantle),Draft,
+broodstock,fate,16,Status at end of cycle,categorical,,spawned | not_spawned | died | culled,broodstock.fate,no,,,,,no,spawned,shared,,,,Draft,
+broodstock,qc_flag,17,Record-level QC flag assigned at validation or review,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,Charter s6; Plan Sec.3,Draft,"Flagged records are kept, never deleted"
+broodstock,notes,18,Free-text comments; do not put data values here,string,,max 500 chars,,no,,,,500,no,,shared,,,,Draft,
+priming_events,priming_event_id,1,One exposure session applied to a tank or group,string,,{node}-PE{nnnn},,no,^(UW|VIMS|TAMU|ARS|NOAA)-PE[0-9]{4}$,,,,yes,VIMS-PE0012,shared,pk,,,Draft,Primary key
+priming_events,conditioning_tank_id,2,Tank(s) exposed,string,,FK broodstock.conditioning_tank_id,,no,,,,,yes,VIMS-T03,shared,,broodstock.conditioning_tank_id,,Draft,
+priming_events,priming_treatment,3,Treatment applied,categorical,,vocab:priming_treatment,priming_treatment,no,,,,,yes,IMM-PIC,shared,,,,Draft,
+priming_events,exposure_number,4,Sequential exposure within the regime,integer,,1-n,,no,,"[1,)",,,yes,3,shared,,,METHODS: 5 exposures VIMS,Draft,
+priming_events,start_datetime,5,Exposure start,datetime,,ISO 8601 with offset,,no,,,,,yes,2027-03-15T09:00:00-04:00,shared,,,DMP formats,Draft,
+priming_events,duration_h,6,Exposure duration,decimal,h,>0,,no,,"(0,)",,,yes,2,shared,,,,Draft,
+priming_events,agent,7,"Immune agent, if any",categorical,,poly_IC | hk_vibrio | none,priming_events.agent,no,,,,,yes,poly_IC,shared,,,,Draft,
+priming_events,agent_conc,8,Agent concentration,decimal,µg/mL,,,no,,,,,cond,,shared,,,,Needs site input,Needed for IMM treatments; confirm units per node
+priming_events,agent_lot,9,Reagent lot of immune agent,string,,,,no,,,,,cond,,shared,,,,Draft,
+priming_events,target_temp_c,10,Target temperature,decimal,°C,,,no,,,,,yes,38,shared,,,,Draft,
+priming_events,target_salinity_psu,11,Target salinity,decimal,PSU,,,no,,,,,yes,2,shared,,,,Draft,
+priming_events,target_ph_total,12,Target pH,decimal,pH (total scale),,,no,,,,,cond,7.4,shared,,,,Needs site input,Confirm pH scale (total vs NBS) across nodes
+priming_events,measured_temp_c,13,Mean measured temperature,decimal,°C,,,no,,,,,no,37.8,shared,,,,Draft,
+priming_events,measured_salinity_psu,14,Mean measured salinity,decimal,PSU,,,no,,,,,no,,shared,,,,Draft,
+priming_events,qc_flag,15,Record-level QC flag assigned at validation or review,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,Charter s6; Plan Sec.3,Draft,"Flagged records are kept, never deleted"
+priming_events,notes,16,Free-text comments; do not put data values here,string,,max 500 chars,,no,,,,500,no,,shared,,,,Draft,
+families,family_id,1,Unique family or batch produced by a cross,string,,ID_Scheme: family_id,,no,^((C[0-9]+|GAM)-(UW|VIMS|TAMU|ARS|NOAA)-F[0-9]{3}|POOLED)$,,,,yes,C1-VIMS-F012,shared,pk,,,Draft,Primary key
+families,cross_type,2,How the family was made,categorical,,vocab:cross_type,cross_type,no,,,,,yes,pair,shared,,,METHODS 5.2 Ph2,Draft,TAMU batches are strip-spawn batches
+families,dam_id,3,Female parent,string,,FK broodstock.broodstock_id,,no,,,,,cond,C1-VIMS-B0007,shared,,broodstock.broodstock_id,,Draft,Required for pair crosses
+families,sire_id,4,Male parent,string,,FK broodstock.broodstock_id,,no,,,,,cond,C1-VIMS-B0021,shared,,broodstock.broodstock_id,,Draft,
+families,parent_ids,5,All contributing parents for batch/mass crosses,string,,semicolon list of broodstock_id,,yes,,,,,cond,,shared,,broodstock.broodstock_id,,Draft,Parentage assigned later via GT-seq
+families,priming_treatment,6,Parental treatment of the family,categorical,,vocab:priming_treatment,priming_treatment,no,,,,,yes,IMM-PIC,shared,,,,Draft,
+families,spawn_date,7,Date of fertilization,date,,YYYY-MM-DD,,no,,,,,yes,2027-04-20,shared,,,,Draft,Anchor for months_post_spawn
+families,ebv_source,8,Estimated breeding value used in mate allocation,decimal,program units,,,no,,,,,no,,shared,,,,Needs site input,
+families,n_eyed_larvae_set,9,Eyed larvae set,integer,count,,,no,,,,,no,50000,shared,,,METHODS Ph2,Draft,
+families,set_date,10,Date set on microcultch,date,,YYYY-MM-DD,,no,,,,,no,,shared,,,,Draft,
+families,qc_flag,11,Record-level QC flag assigned at validation or review,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,Charter s6; Plan Sec.3,Draft,"Flagged records are kept, never deleted"
+families,notes,12,Free-text comments; do not put data values here,string,,max 500 chars,,no,,,,500,no,,shared,,,,Draft,
+animals,animal_id,1,Individually tracked offspring (tagged animals only),string,,ID_Scheme: animal_id,,no,^(C[0-9]+|GAM)-(UW|VIMS|TAMU|ARS|NOAA)-F[0-9]{3}-T[0-9]{4}$,,,,yes,C1-ARS-F031-T0458,shared,pk,,,Draft,Primary key; untagged animals tracked at unit level
+animals,family_id,2,Family,string,,FK families.family_id,,no,,,,,yes,C1-ARS-F031,shared,,families.family_id,,Draft,
+animals,tag_type,3,Tag type,categorical,,glue_on | bee_tag | paint | none,animals.tag_type,no,,,,,yes,glue_on,shared,,,METHODS (ARS glue-on),Draft,
+animals,tag_code,4,Code printed on tag,string,,,,no,,,,,yes,458-Y,shared,,,,Draft,
+animals,tag_date,5,Date tagged,date,,YYYY-MM-DD,,no,,,,,yes,2027-07-02,shared,,,,Draft,
+animals,size_at_tag_mm,6,Shell length when tagged,decimal,mm,,,no,,,,,no,7.4,shared,,,,Draft,
+deployment_units,unit_id,1,"Basket, bag, cage or silo holding a known group",string,,ID_Scheme: unit_id,,no,^(C[0-9]+|GAM)-(UW|VIMS|TAMU|ARS|NOAA)-(ATL|GULF|PAC)-[A-Z0-9]{3}-U[0-9]{3}$,,,,yes,C1-VIMS-ATL-YRK-U045,shared,pk,,,Draft,Primary key
+deployment_units,site_id,2,Deployment site,string,,FK sites.site_id,,no,,,,,yes,ATL-YRK,shared,,sites.site_id,,Draft,
+deployment_units,family_id,3,Family (or 'POOLED'),string,,FK families.family_id,,no,,,,,yes,C1-VIMS-F012,shared,,families.family_id,,Draft,TAMU pools batches at 1 mm
+deployment_units,priming_treatment,4,Treatment group,categorical,,vocab:priming_treatment,priming_treatment,no,,,,,yes,IMM-PIC,shared,,,,Draft,
+deployment_units,replicate,5,Replicate number within family x treatment x site,integer,,1-n,,no,,"[1,)",,,yes,2,shared,,,METHODS: 3 reps VIMS,Draft,
+deployment_units,gear_type,6,Culture gear,categorical,,vocab:gear_type,gear_type,no,,,,,yes,basket,shared,,,,Draft,
+deployment_units,deploy_date,7,Date deployed,date,,YYYY-MM-DD,,no,,,,,yes,2027-07-20,shared,,,,Draft,
+deployment_units,n_stocked,8,Animals stocked,integer,count,>0,,no,,"(0,)",,,yes,500,shared,,,,Draft,
+deployment_units,size_at_deploy_mm,9,Mean or screen size at deployment,decimal,mm,,,no,,,,,yes,6,shared,,,,Draft,
+deployment_units,size_method,10,How size_at_deploy_mm was determined,categorical,,screen | measured_mean,deployment_units.size_method,no,,,,,yes,screen,shared,,,,Draft,
+deployment_units,retrieve_date,11,Date unit was ended,date,,YYYY-MM-DD,,no,,,,,no,,shared,,,,Draft,
+deployment_units,qc_flag,12,Record-level QC flag assigned at validation or review,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,Charter s6; Plan Sec.3,Draft,"Flagged records are kept, never deleted"
+deployment_units,notes,13,Free-text comments; do not put data values here,string,,max 500 chars,,no,,,,500,no,,shared,,,,Draft,
+field_survival,unit_id,1,Unit checked,string,,FK deployment_units.unit_id,,no,,,,,yes,C1-VIMS-ATL-YRK-U045,shared,pk,deployment_units.unit_id,,Draft,PK = unit_id + obs_date
+field_survival,obs_date,2,Date of count,date,,YYYY-MM-DD,,no,,,,,yes,2027-10-20,shared,pk,,,Draft,
+field_survival,months_post_spawn,3,Nominal time point,integer,months,"3,6,12,18 (VIMS) etc.",,no,,,,,yes,6,shared,,,METHODS 5.2 Ph3,Draft,Nominal; exact age computed from spawn_date
+field_survival,n_live,4,Live animals counted,integer,count,>=0,,no,,"[0,)",,,yes,431,shared,,,,Draft,
+field_survival,n_dead,5,Dead (gaping or empty) since last count,integer,count,>=0,,no,,"[0,)",,,yes,37,shared,,,,Draft,
+field_survival,n_removed,6,Removed for sampling or density reduction,integer,count,>=0,,no,,"[0,)",,,yes,15,shared,,,METHODS: thinning at 50%,Draft,Needed to compute survival correctly
+field_survival,count_method,7,Whole count or subsample estimate,categorical,,full | subsample,field_survival.count_method,no,,,,,yes,full,shared,,,,Draft,
+field_survival,operator_id,8,Initials of the person who counted (free text; no registration),string,,max 50 chars,,no,,,,50,yes,VIMS-OP02,shared,,,Plan Sec.3,Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+field_survival,qc_flag,9,Record-level QC flag assigned at validation or review,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,Charter s6; Plan Sec.3,Draft,"Flagged records are kept, never deleted"
+field_survival,notes,10,Free-text comments; do not put data values here,string,,max 500 chars,,no,,,,500,no,,shared,,,,Draft,
+measurements,measurement_id,1,One measured individual at one time,string,,{animal_id}-{YYYYMMDD}-{nn} or {plate_id}-{well},,no,"^((C[0-9]+|GAM)-(UW|VIMS|TAMU|ARS|NOAA)-F[0-9]{3}-T[0-9]{4}-[0-9]{8}-[0-9]{2}|((C[0-9]+|GAM)-(UW|VIMS|TAMU|ARS|NOAA)-(ATL|GULF|PAC)-[A-Z0-9]{3}-U[0-9]{3}|(C[0-9]+|GAM)-(UW|VIMS|TAMU|ARS|NOAA)-F[0-9]{3}-T[0-9]{4})-[0-9]{8}-[0-9]{2}|(UW|VIMS|TAMU|ARS|NOAA)-RZ-[0-9]{8}-[0-9]{2}-P[0-9]+-[A-P][0-9]{1,2})$",,,,yes,UW-RZ-20271021-01-P3-B4,shared,pk,,,Proposed,Oysters need no unit: an untagged oyster is identified by its plate and well (2026-12-02); older {unit_id}-{YYYYMMDD}-{nn} IDs stay valid
+measurements,unit_id,2,Optional bag or tray label the oyster came from (free text; no registration),string,,max 100 chars,,no,,,,100,no,bag 3,shared,,,,Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+measurements,animal_id,3,Tagged animal measured,string,,FK animals.animal_id,,no,,,,,cond,,shared,,animals.animal_id,,Draft,
+measurements,obs_date,4,Date measured,date,,YYYY-MM-DD,,no,,,,,yes,2027-10-20,shared,,,,Draft,
+measurements,shell_area_mm2,5,Projected shell area from a 2D image measured in ImageJ (SOP 11),decimal,mm2,1 dp,,no,,,,,no,412.5,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,Size used to normalize resazurin results
+measurements,feret_mm,6,"Maximum shell length (Feret's diameter) from the same image (SOP 11.2, optional)",decimal,mm,1 dp,,no,,,,,no,28.4,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+measurements,image_file,7,File name of the sizing image (kept on Drive),string,,max 200 chars,,no,,,,200,no,C1-VIMS-S00412.jpg,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+measurements,shell_length_mm,8,Longest anterior-posterior shell dimension,decimal,mm,1 dp,,no,,,,,no,38.6,shared,,,METHODS,Proposed,Not required: SOP v0.1 measures projected shell area (shell_area_mm2) instead; length is optional (2026-12-04)
+measurements,shell_width_mm,9,Shell width,decimal,mm,1 dp,,no,,,,,no,,shared,,,,Draft,
+measurements,shell_depth_mm,10,Shell depth (cup),decimal,mm,1 dp,,no,,,,,no,,shared,,,,Draft,Shell shape is an ABC selection trait
+measurements,total_weight_g,11,Whole live weight,decimal,g,2 dp,,no,,,,,no,6.42,shared,,,METHODS,Proposed,Not required: resazurin size sheets record shell length; weight is optional (2026-12-02)
+measurements,wet_meat_weight_g,12,Shucked wet tissue weight,decimal,g,3 dp,,no,,,,,no,,shared,,,,Draft,
+measurements,dry_meat_weight_g,13,Dried tissue weight,decimal,g,3 dp,,no,,,,,no,,shared,,,,Draft,
+measurements,condition_index,14,Condition index,decimal,,,,no,,,,,no,,shared,,,DMP data types,Needs EC decision,"Pick one formula (e.g., Lucas & Beninger) project-wide"
+measurements,operator_id,15,Initials of the person who measured (free text; no registration),string,,max 50 chars,,no,,,,50,no,ASH,shared,,,,Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+measurements,qc_flag,16,Record-level QC flag assigned at validation or review,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,Charter s6; Plan Sec.3,Draft,"Flagged records are kept, never deleted"
+measurements,notes,17,Free-text comments; do not put data values here,string,,max 500 chars,,no,,,,500,no,,shared,,,,Draft,
+resazurin_runs,run_id,1,One plate-reader session,string,,ID_Scheme: run_id,,no,^(UW|VIMS|TAMU|ARS|NOAA)-RZ-[0-9]{8}-[0-9]{2}$,,,,yes,VIMS-RZ-20271020-01,shared,pk,,,Draft,Primary key
+resazurin_runs,experiment_id,2,Repo experiment this run belongs to (must match the folder),string,,FK experiments.experiment_id,,no,,,,,yes,C1-VIMS-heatpriming,shared,,experiments.experiment_id,Repo standard (2026-11-24),Proposed,Links runs to data/<NODE>/<EXPERIMENT_ID>/
+resazurin_runs,node,3,Institution running the assay,categorical,,vocab:node,node,no,,,,,yes,VIMS,shared,,,,Draft,
+resazurin_runs,run_date,4,Assay date,date,,YYYY-MM-DD,,no,,,,,yes,2027-10-20,shared,,,,Draft,
+resazurin_runs,protocol_version,5,Version of the shared resazurin SOP,string,,"semver, e.g. 1.0.0",,no,^[0-9]+\.[0-9]+\.[0-9]+$,,,,yes,1.0.0,shared,,,Plan Sec.3,Draft,Batch variable
+resazurin_runs,reagent_lot,6,Resazurin lot number,string,,,,no,,,,,yes,R-24-118A,shared,,,Charter s6 (one lot per cycle),Draft,Validator warns if lot differs from cycle lot
+resazurin_runs,resazurin_ug_ml,7,Working solution concentration,decimal,µg/mL,expected 111,,no,,,111,,yes,111,shared,,,METHODS 5.3 (Huffmyer 2025),Draft,
+resazurin_runs,antibiotic,8,Antibiotic in working solution,string,,,,no,,,,,yes,,shared,,,,Needs site input,Name and concentration per SOP
+resazurin_runs,incubation_temp_c,9,Incubation temperature,decimal,°C,,,no,,,,,yes,20,shared,,,,Needs site input,Shared or site-specific? Affects cross-site comparability
+resazurin_runs,container_format,10,Plate or cup format,categorical,,vocab:container_format,container_format,no,,,,,yes,24_well,shared,,,METHODS (96-well to cups),Draft,
+resazurin_runs,volume_ul,11,Solution volume per well/cup,integer,µL,,,no,,,,,yes,1000,shared,,,,Draft,
+resazurin_runs,instrument_id,12,"Plate reader make and model (free text), from the node's metadata file (metadata/nodes/<NODE>.csv) unless the plate sheet names another",string,,max 100 chars,,no,,,,100,yes,Agilent BioTek Synergy HTX,shared,,,Plan Sec.3,Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+resazurin_runs,instrument_serial,13,"Plate reader serial number, from the node's metadata file",string,,max 100 chars,,no,,,,100,no,1234567,shared,,,Repo standard (2026-12-02),Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+resazurin_runs,excitation_nm,14,Excitation wavelength,integer,nm,expected 530,,no,,,530,,yes,530,shared,,,METHODS,Draft,
+resazurin_runs,emission_nm,15,Emission wavelength,integer,nm,expected 590,,no,,,590,,yes,590,shared,,,METHODS,Draft,
+resazurin_runs,gain,16,Reader gain setting,string,,,,no,,,,,yes,auto,shared,,,,Needs site input,Fixed gain may be needed for cross-site comparison
+resazurin_runs,calibration_standard_id,17,Shared fluorescence standard used for annual check,string,,,,no,,,,,no,CAL-2027-A,shared,,,Charter s6,Draft,
+resazurin_runs,operator_id,18,"Initials of the person running the assay (free text; no registration), from the node's metadata file unless the plate sheet names someone",string,,max 50 chars,,no,,,,50,no,ASH,shared,,,Plan Sec.3,Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+resazurin_runs,gear_type,19,"Gear the oysters came from (e.g. bag, tray, upweller), from the node's metadata file",string,,max 100 chars,,no,,,,100,no,bag,shared,,,Repo standard (2026-12-02),Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+resazurin_runs,site,20,"Site the oysters came from, from the node's metadata file",string,,max 100 chars,,no,,,,100,no,PAC-NET,shared,,,Repo standard (2026-12-02),Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+resazurin_runs,oyster_source,21,"Where the oysters came from (hatchery, cohort or broodstock line), from the node's metadata file",string,,max 100 chars,,no,,,,100,no,UW hatchery 2025 cohort,shared,,,Repo standard (2026-12-02),Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+resazurin_runs,container,22,"Animals assayed in plate wells or in cups (aliquots read in a plate), SOP 9.5/9.6",categorical,,plate | cup,resazurin_runs.container,no,,,,,no,plate,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,life_stage,23,Life stage assayed (SOP 8),string,,"larva, seed, juvenile or adult",,no,,,,,no,juvenile,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,species,24,Species assayed,string,,CVIR or CGIG,,no,,,,,no,CVIR,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,stock_id,25,Resazurin stock solution ID (SOP 6.1),string,,max 50 chars,,no,,,,50,no,STK-2026-01,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,solution_batch_id,26,Working solution batch ID (SOP 6.3),string,,max 50 chars,,no,,,,50,no,WS-20261110-A,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,solution_prep_date,27,Working solution preparation date (used within 7 days),date,,YYYY-MM-DD,,no,,,,,no,2026-11-10,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,salinity_ppt,28,Measured salinity of the working solution seawater (SOP 6.2),decimal,ppt,,,no,,,,,no,24,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,solution_temp_c,29,"Working solution temperature at filling (SOP 6.3, 9.3)",decimal,degC,,,no,,,,,no,4.2,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,dmso_lot,30,DMSO lot number,string,,max 50 chars,,no,,,,50,no,SHBQ1234,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,antibiotic_lot,31,Pen/Strep + Fungizone lot number(s),string,,max 100 chars,,no,,,,100,no,2512345,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,read_protocol,32,Plate reader protocol name (SOP 9.4),string,,max 100 chars,,no,,,,100,no,OysterCAP_Resazurin_v1,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,excitation_bandwidth_nm,33,Excitation bandwidth,decimal,nm,,,no,,,,,no,20,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,emission_bandwidth_nm,34,Emission bandwidth,decimal,nm,,,no,,,,,no,20,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,incubator_id,35,Incubator used (SOP 5.4),string,,max 50 chars,,no,,,,50,no,INC-2,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,incubator_position,36,Shelf or position in the incubator,string,,max 50 chars,,no,,,,50,no,shelf 2 left,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,logger_id,37,Temperature logger in the incubator,string,,max 50 chars,,no,,,,50,no,HOBO-07,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,randomized_families,38,Families randomized across plates or cups (SOP 9.1),categorical,,Y | N,resazurin_runs.randomized_families,no,,,,,no,Y,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,randomized_loading,39,Plate loading order randomized (SOP 9.1),categorical,,Y | N,resazurin_runs.randomized_loading,no,,,,,no,Y,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,randomized_positions,40,Incubator positions randomized (SOP 9.1),categorical,,Y | N,resazurin_runs.randomized_positions,no,,,,,no,Y,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,fill_start,41,Clock time filling with working solution started (HH:MM),string,,HH:MM,,no,,,,,no,09:05,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,fill_end,42,Clock time filling finished (HH:MM),string,,HH:MM,,no,,,,,no,09:12,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,signed_off_by,43,Initials of the site assay lead who signed off the run worksheet,string,,max 50 chars,,no,,,,50,no,ASH,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_runs,ring_trial_id,44,"Ring trial this run belongs to, if any",string,,FK ring_trials.ring_trial_id,,no,,,,,no,,shared,,ring_trials.ring_trial_id,,Draft,
+resazurin_runs,sop_deviations,45,"Every departure from the SOP, or exactly 'none'",string,,max 500 chars,,no,,,,500,yes,none,shared,,,Data management chat (deviations are required metadata),Proposed,'none' is a positive statement that the SOP was followed
+resazurin_runs,qc_flag,46,Record-level QC flag assigned at validation or review,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,Charter s6; Plan Sec.3,Draft,"Flagged records are kept, never deleted"
+resazurin_runs,notes,47,Free-text comments; do not put data values here,string,,max 500 chars,,no,,,,500,no,,shared,,,,Draft,
+resazurin_reads,run_id,1,Run,string,,FK resazurin_runs.run_id,,no,,,,,yes,VIMS-RZ-20271020-01,shared,,resazurin_runs.run_id,,Draft,Raw long format; never edited after upload
+resazurin_reads,plate_id,2,Plate within run,string,,{run_id}-P{n},,no,^(UW|VIMS|TAMU|ARS|NOAA)-RZ-[0-9]{8}-[0-9]{2}-P[0-9]+$,,,,yes,VIMS-RZ-20271020-01-P1,shared,pk,,,Draft,Batch variable
+resazurin_reads,well,3,Well or cup position,string,,A1-H12 or cup number,,no,^([A-H]([1-9]|1[0-2])|[0-9]+)$,,,,yes,B3,shared,pk,,,Draft,
+resazurin_reads,well_type,4,Contents,categorical,,sample | blank | standard,resazurin_reads.well_type,no,,,,,yes,sample,shared,,,,Draft,Every plate needs blanks
+resazurin_reads,animal_id,5,Tagged animal in the well,string,,FK animals.animal_id,,no,,,,,cond,,shared,,animals.animal_id,,Draft,animal_id or unit_id for samples
+resazurin_reads,unit_id,6,Optional bag or tray label the oyster came from (free text; no registration),string,,max 100 chars,,no,,,,100,no,bag 3,shared,,,,Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+resazurin_reads,measurement_id,7,Size measurement of the animal in this well (used for size normalization),string,,FK measurements.measurement_id,,no,,,,,cond,C1-VIMS-ATL-YRK-U045-20271020-07,shared,,measurements.measurement_id,Pipeline (size normalization link),Proposed,Required when a unit has more than one measured animal on the run date; otherwise the pipeline matches by unit
+resazurin_reads,blank_group,8,Blank wells and oysters corrected together; NA = by plate (SOP 13.3; cups: treatment),string,,max 50 chars,,no,,,,50,no,NA,shared,,,Resazurin SOP v0.1 (2026-12-04),Proposed,
+resazurin_reads,timepoint_h,9,Hours since solution added,decimal,h,"0,1,2,...6",,no,,,,,yes,1,shared,pk,,METHODS (hourly 4-6 h),Draft,
+resazurin_reads,read_datetime,10,Actual read time,datetime,,ISO 8601 with offset,,no,,,,,yes,2027-10-20T10:02:00-04:00,shared,,,,Draft,
+resazurin_reads,fluorescence_rfu,11,Raw fluorescence,decimal,RFU,>=0,,no,,"[0,)",,,yes,18342,shared,,,,Draft,
+resazurin_reads,qc_flag,12,Read-level QC flag (4 = overflow/saturated or excluded in the plate metadata sheet; value may then be NA),integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,Charter s6 (flag every lab table),Proposed,Written by pipeline/resazurin/ingest.Rmd; flag 4 reads are kept but left out of AUC
+resazurin_reads,notes,13,Free-text comments (e.g. overflow; exclusion reason),string,,max 500 chars,,no,,,,500,no,,shared,,,,Proposed,
+resazurin_summary,animal_key,1,animal_id; or unit_id + plate + well (unit|P{n}-well); or plate + well (P{n}-well) for untagged oysters with no unit,string,,,,no,,,,,yes,P1-B3,shared,pk,,,Proposed,P{n}-well added 2026-12-02: unit_id is optional
+resazurin_summary,run_id,2,Run,string,,FK resazurin_runs.run_id,,no,,,,,yes,VIMS-RZ-20271020-01,shared,pk,resazurin_runs.run_id,,Draft,
+resazurin_summary,size_mm,3,"Shell size used for normalization: projected shell area (mm2) when measured (SOP 11), else shell length (mm); see size_metric",decimal,mm,,,no,,,,,yes,38.6,shared,,,METHODS (size-normalized),Proposed,SOP v0.1 normalizes by projected shell area (2026-12-04)
+resazurin_summary,size_metric,4,What size_mm represents,categorical,,length | weight | volume,resazurin_summary.size_metric,no,,,,,yes,length,shared,,,,Needs EC decision,One normalization metric project-wide
+resazurin_summary,auc,5,Area under size-normalized fold-change curve (trapezoidal),decimal,fold-change x h,,,no,,,,,yes,4.81,shared,,,METHODS 5.3,Draft,"Derived; computed by shared code, not by hand"
+resazurin_summary,max_fold_change,6,Peak blank-corrected fold change,decimal,,,,no,,,,,no,1.92,shared,,,,Draft,
+resazurin_summary,pipeline_version,7,Version of shared analysis code,string,,git tag,,no,,,,,yes,rz-pipeline v0.3.1,shared,,,DMP (code in Git),Draft,
+resazurin_summary,alive_post_assay,8,Alive at the last survival check of the assay (SOP 10): FALSE = dead (shell stays open after tapping),boolean,,TRUE | FALSE,,no,,,,,no,TRUE,shared,,,METHODS (non-lethal),Proposed,From the Survival tab (2026-12-04)
+resazurin_summary,qc_flag,9,Record-level QC flag assigned at validation or review,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,Charter s6; Plan Sec.3,Draft,"Flagged records are kept, never deleted"
+resazurin_summary,notes,10,Free-text comments; do not put data values here,string,,max 500 chars,,no,,,,500,no,,shared,,,,Draft,
+physiology,sample_id,1,Tissue sample,string,,FK samples.sample_id,,no,,,,,yes,C1-UW-S00412,shared,pk,samples.sample_id,,Draft,PK = sample_id + assay
+physiology,assay,2,Physiological assay,categorical,,glycogen | antioxidant_capacity | succinate,physiology.assay,no,,,,,yes,glycogen,shared,pk,,METHODS 5.3,Draft,
+physiology,value,3,Result,decimal,,,,no,,,,,yes,12.7,shared,,,,Draft,
+physiology,unit,4,Unit of value,string,,per assay SOP,,no,,,,,yes,mg/g dry tissue,shared,,,,Needs site input,Fix units once SOPs chosen
+physiology,kit_lot,5,Kit/reagent lot,string,,,,no,,,,,yes,,shared,,,,Draft,
+physiology,instrument_id,6,Instrument make and model (free text),string,,max 100 chars,,no,,,,100,yes,UW-PR02,shared,,,,Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+physiology,qc_flag,7,Record-level QC flag assigned at validation or review,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,Charter s6 (flag every lab table),Proposed,Physiology was the only lab table without a flag
+physiology,notes,8,Free-text comments; do not put data values here,string,,max 500 chars,,no,,,,500,no,,shared,,,,Proposed,
+disease_qpcr,sample_id,1,Tissue sample tested,string,,FK samples.sample_id,,no,,,,,yes,C1-VIMS-S01183,shared,pk,samples.sample_id,,Draft,PK = sample_id + target
+disease_qpcr,target,2,Pathogen target,categorical,,vocab:pathogen,pathogen,no,,,,,yes,PMAR,shared,pk,,METHODS 5.2,Draft,
+disease_qpcr,assay_ref,3,Assay citation/version,string,,,,no,,,,,yes,duplex DeFaveri 2009 / Wilbur 2012,shared,,,METHODS,Draft,
+disease_qpcr,ct_mean,4,Mean Ct of technical replicates,decimal,cycles,,,no,,,,,cond,27.4,shared,,,,Draft,Blank if no amplification
+disease_qpcr,n_tech_reps,5,Technical replicates,integer,,,,no,,,,,yes,2,shared,,,,Draft,
+disease_qpcr,log10_copies_per_ul,6,Infection intensity,decimal,log10 copies/µL total DNA,,,no,,,,,cond,3.12,shared,,,METHODS,Draft,
+disease_qpcr,detected,7,Positive call,boolean,,TRUE | FALSE,,no,,,,,yes,TRUE,shared,,,,Draft,Prevalence computed from this
+disease_qpcr,lod_copies_per_ul,8,Limit of detection for the plate,decimal,copies/µL,,,no,,,,,yes,,shared,,,,Needs site input,
+disease_qpcr,qpcr_plate_id,9,qPCR plate,string,,,,no,,,,,yes,VIMS-QP-0042,shared,,,,Draft,
+disease_qpcr,instrument_id,10,Thermocycler make and model (free text),string,,max 100 chars,,no,,,,100,yes,VIMS-QS3,shared,,,,Proposed,"Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+disease_qpcr,qc_flag,11,Record-level QC flag assigned at validation or review,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,Charter s6; Plan Sec.3,Draft,"Flagged records are kept, never deleted"
+disease_qpcr,notes,12,Free-text comments; do not put data values here,string,,max 500 chars,,no,,,,500,no,,shared,,,,Draft,
+challenge_trials,challenge_id,1,One lab stress challenge,string,,{node}-CH{nnn},,no,^(UW|VIMS|TAMU|ARS|NOAA)-CH[0-9]{3}$,,,,yes,ARS-CH003,shared,pk,,,Draft,Primary key
+challenge_trials,challenge_type,2,Stressor,categorical,,low_salinity | heat_ph | other,challenge_trials.challenge_type,no,,,,,yes,heat_ph,shared,,,METHODS 5.2,Draft,
+challenge_trials,target_temp_c,3,Target temperature,decimal,°C,,,no,,,,,yes,38,shared,,,,Draft,
+challenge_trials,target_salinity_psu,4,Target salinity,decimal,PSU,,,no,,,,,yes,,shared,,,,Draft,
+challenge_trials,target_ph_total,5,Target pH,decimal,pH (total),,,no,,,,,cond,7.4,shared,,,,Draft,
+challenge_trials,size_class,6,Size class challenged,string,,,,no,,,,,yes,6-10 mm,shared,,,,Draft,
+challenge_trials,start_datetime,7,Start,datetime,,ISO 8601 with offset,,no,,,,,yes,2027-08-02T08:00:00-07:00,shared,,,,Draft,
+challenge_trials,end_rule,8,Stopping rule applied,string,,,,no,,,,,yes,60% mortality or <=2 deaths/3 d,shared,,,METHODS,Draft,
+challenge_checks,challenge_id,1,Challenge,string,,FK challenge_trials.challenge_id,,no,,,,,yes,ARS-CH003,shared,pk,challenge_trials.challenge_id,,Draft,PK = challenge_id + tank_id + family_id + check_datetime
+challenge_checks,tank_id,2,Challenge tank,string,,,,no,,,,,yes,OSU-T07,shared,pk,,,Draft,
+challenge_checks,family_id,3,Family (from tag) or POOLED,string,,FK families.family_id,,no,,,,,yes,C1-ARS-F031,shared,pk,families.family_id,,Draft,
+challenge_checks,priming_treatment,4,Treatment group,categorical,,vocab:priming_treatment,priming_treatment,no,,,,,yes,CTRL,shared,,,,Draft,
+challenge_checks,check_datetime,5,Mortality check time,datetime,,ISO 8601 with offset,,no,,,,,yes,2027-08-03T08:00:00-07:00,shared,pk,,,Draft,
+challenge_checks,n_dead_new,6,New deaths since previous check,integer,count,>=0,,no,,"[0,)",,,yes,4,shared,,,METHODS (valve gaping),Draft,
+challenge_checks,n_at_risk,7,Animals alive at start of interval,integer,count,>=0,,no,,"[0,)",,,yes,96,shared,,,,Draft,
+env_timeseries,site_id,1,Site,string,,FK sites.site_id,,no,,,,,yes,PAC-NET,shared,,sites.site_id,,Draft,PK = sensor_id + datetime_utc + parameter
+env_timeseries,sensor_id,2,"Sensor make, model and serial or label (free text)",string,,FK sensors.sensor_id,,no,,,,,yes,ARS-EXO2-02,shared,pk,sensors.sensor_id,,Proposed,Every sensor and handheld meter is registered in metadata/sensors.csv
+env_timeseries,datetime_utc,3,Observation time in UTC,datetime,,YYYY-MM-DDThh:mm:ssZ,,no,,,,,yes,2027-08-15T14:30:00Z,shared,pk,,DMP (ISO 8601),Draft,Sensors always UTC
+env_timeseries,parameter,4,Measured variable,categorical,,vocab:env_parameter,env_parameter,no,,,,,yes,do_mg_l,shared,pk,,DMP data types,Draft,Long format: one row per parameter
+env_timeseries,value,5,Measured value in the parameter's standard unit,decimal,see vocab,,,no,,,,,yes,4.82,shared,,,,Draft,
+env_timeseries,depth_m,6,Sensor depth,decimal,m,,,no,,,,,yes,1.0,shared,,,,Draft,
+env_timeseries,qartod_flag,7,Automated QC flag,integer,,vocab:qartod_flag,qartod_flag,no,,,,,yes,1,shared,,,Plan Sec.3 (QARTOD),Draft,"Flagged points kept, never deleted"
+env_timeseries,qartod_tests_failed,8,Tests failed,string,,range;spike;flat_line;gradient,env_timeseries.qartod_tests_failed,yes,,,,,no,,shared,,,,Draft,
+sensor_calibration,sensor_id,1,"Sensor make, model and serial or label (free text)",string,,FK sensors.sensor_id,,no,,,,,yes,ARS-EXO2-02,shared,pk,sensors.sensor_id,,Proposed,Every sensor and handheld meter is registered in metadata/sensors.csv
+sensor_calibration,cal_date,2,Calibration/check date,date,,YYYY-MM-DD,,no,,,,,yes,2027-08-01,shared,pk,,,Draft,
+sensor_calibration,phase,3,Pre- or post-deployment,categorical,,pre | post | routine,sensor_calibration.phase,no,,,,,yes,pre,shared,pk,,Plan Sec.3,Draft,
+sensor_calibration,parameter,4,Parameter checked,categorical,,vocab:env_parameter,env_parameter,no,,,,,yes,ph_total,shared,pk,,,Draft,
+sensor_calibration,standard_value,5,Certified standard value,decimal,,,,no,,,,,yes,7.00,shared,,,,Draft,
+sensor_calibration,sensor_reading,6,Sensor reading against standard,decimal,,,,no,,,,,yes,7.03,shared,,,,Draft,
+sensor_calibration,standard_lot,7,Standard lot / certificate,string,,,,no,,,,,yes,,shared,,,,Draft,
+sensor_calibration,pass,8,Within tolerance,boolean,,TRUE | FALSE,,no,,,,,yes,TRUE,shared,,,,Needs EC decision,Tolerances per parameter to be set in QC protocol
+samples,sample_id,1,Any physical tissue/gamete sample,string,,ID_Scheme: sample_id,,no,^(C[0-9]+|GAM)-(UW|VIMS|TAMU|ARS|NOAA)-S[0-9]{5}$,,,,yes,C1-UW-S00412,shared,pk,,,Draft,Primary key
+samples,source_type,2,What it came from,categorical,,broodstock | animal | unit_pool,samples.source_type,no,,,,,yes,broodstock,shared,,,,Draft,
+samples,source_id,3,"broodstock_id, animal_id or unit_id",string,,FK,,no,,,,,yes,C1-UW-B0003,shared,,source_type:broodstock=broodstock.broodstock_id;animal=animals.animal_id;unit_pool=deployment_units.unit_id,,Draft,
+samples,tissue,4,Tissue,categorical,,vocab:tissue,tissue,no,,,,,yes,eggs,shared,,,,Draft,
+samples,collection_date,5,Date collected,date,,YYYY-MM-DD,,no,,,,,yes,2027-05-10,shared,,,,Draft,
+samples,preservation,6,Preservation method,categorical,,etoh_95 | snap_frozen_-80 | rnalater | dried,samples.preservation,no,,,,,yes,snap_frozen_-80,shared,,,METHODS,Draft,
+samples,storage_location,7,Freezer/box/position,string,,,,no,,,,,yes,UW-F2/B14/C3,restricted,,,,Draft,
+samples,intended_assays,8,Planned assays,string,,semicolon list from vocab:molecular_assay,molecular_assay,yes,,,,,no,rnaseq;mirna,shared,,,,Draft,
+molecular_libraries,library_id,1,Sequencing library,string,,{sample_id}-L{n},,no,^(C[0-9]+|GAM)-(UW|VIMS|TAMU|ARS|NOAA)-S[0-9]{5}-L[0-9]+$,,,,yes,C1-UW-S00412-L1,shared,pk,,,Draft,Primary key
+molecular_libraries,sample_id,2,Sample,string,,FK samples.sample_id,,no,,,,,yes,C1-UW-S00412,shared,,samples.sample_id,,Draft,
+molecular_libraries,assay,3,Assay type,categorical,,vocab:molecular_assay,molecular_assay,no,,,,,yes,rnaseq,shared,,,METHODS 5.3-5.4,Draft,
+molecular_libraries,nucleic_acid_conc_ng_ul,4,Input concentration,decimal,ng/µL,,,no,,,,,yes,48.2,shared,,,,Draft,
+molecular_libraries,rin,5,RNA integrity number,decimal,,0-10,,no,,"[0,10]",,,cond,8.9,shared,,,,Draft,RNA assays only
+molecular_libraries,seq_facility,6,Sequencing provider,string,,,,no,,,,,yes,,shared,,,,Draft,
+molecular_libraries,seq_platform,7,Instrument/chemistry,string,,,,no,,,,,yes,NovaSeq X 2x150,shared,,,,Draft,
+molecular_libraries,biosample_accession,8,NCBI BioSample,string,,SAMN########,,no,^SAMN[0-9]{8}$,,,,cond,,shared,,,DMP (SRA on generation),Draft,Required once submitted
+molecular_libraries,sra_accession,9,NCBI SRA run,string,,SRR########,,no,^SRR[0-9]+$,,,,cond,,shared,,,DMP,Draft,
+gene_expression_qpcr,sample_id,1,Sample,string,,FK samples.sample_id,,no,,,,,yes,C1-VIMS-S01201,shared,pk,samples.sample_id,,Draft,PK = sample_id + target_gene
+gene_expression_qpcr,target_gene,2,Gene,string,,"e.g., HSP70, HSP90",,no,,,,,yes,HSP70,shared,pk,,METHODS 5.3,Needs site input,Final marker panel TBD
+gene_expression_qpcr,reference_gene,3,Normalizer,string,,,,no,,,,,yes,EF1a,shared,,,,Needs site input,
+gene_expression_qpcr,ct_target,4,Mean Ct target,decimal,cycles,,,no,,,,,yes,24.1,shared,,,,Draft,
+gene_expression_qpcr,ct_reference,5,Mean Ct reference,decimal,cycles,,,no,,,,,yes,19.8,shared,,,,Draft,
+genotype_manifest,genotype_sample_id,1,Sample in a GT-seq/SNP run,string,,FK samples.sample_id,,no,,,,,yes,C1-TAMU-S00077,shared,pk,samples.sample_id,DMP (GT-seq),Draft,Genotypes themselves in PLINK/ASReml-ready files
+genotype_manifest,panel,2,Marker panel and version,string,,,,no,,,,,yes,,shared,,,,Needs site input,Panel per species
+genotype_manifest,call_rate,3,Genotype call rate,decimal,proportion,0-1,,no,,"[0,1]",,,yes,0.97,shared,,,,Draft,
+genotype_manifest,assigned_dam_id,4,Parentage-assigned dam,string,,FK broodstock,,no,,,,,no,,shared,,broodstock.broodstock_id,,Draft,
+genotype_manifest,assigned_sire_id,5,Parentage-assigned sire,string,,FK broodstock,,no,,,,,no,,shared,,broodstock.broodstock_id,,Draft,
+genotype_manifest,genotype_file,6,Path/DOI of PLINK file set,string,,,,no,,,,,yes,,shared,,,,Draft,
+ring_trials,ring_trial_id,1,One blind inter-site trial,string,,RT-C{cycle}-{n},,no,^RT-C[0-9]+-[0-9]+$,,,,yes,RT-C1-1,shared,pk,,Charter s6; MS-06,Draft,Twice per cycle
+ring_trials,blind_code,2,Code on shipped animal; key held by Coordinator,string,,,,no,,,,,yes,RT1-047,shared,pk,,,Draft,
+ring_trials,node,3,Measuring node,categorical,,vocab:node,node,no,,,,,yes,TAMU,shared,pk,,,Draft,
+ring_trials,run_id,4,Resazurin run used,string,,FK resazurin_runs.run_id,,no,,,,,yes,TAMU-RZ-20280215-01,shared,,resazurin_runs.run_id,,Draft,
+ring_trials,auc,5,AUC reported by the node,decimal,,,,no,,,,,yes,3.94,shared,,,,Draft,
+ring_trials,rank_correlation,6,Node's Spearman rho vs consensus (filled by Coordinator),decimal,,-1 to 1; pass >= 0.70,,no,,"[-1,1]",,,yes,0.81,shared,,,Plan Sec.3,Draft,Node enters pooled analysis only if >= 0.70
+survey_responses,respondent_code,1,De-identified respondent code,string,,R####,,no,^R[0-9]{4}$,,,,yes,R0142,restricted,pk,,Charter s4; DMP (IRB),Draft,"No names, emails or lease IDs"
+survey_responses,survey_round,2,Adoption survey round,categorical,,baseline_M9 | round2_M36 | round3_M56,survey_responses.survey_round,no,,,,,yes,baseline_M9,restricted,pk,,Plan,Draft,
+survey_responses,operation_type,3,Respondent operation,categorical,,hatchery | nursery | growout | mixed | other,survey_responses.operation_type,no,,,,,yes,hatchery,restricted,,,,Draft,
+survey_responses,region,4,Coast,categorical,,vocab:region,region,no,,,,,yes,PAC,restricted,,,,Draft,
+survey_responses,question_id,5,Item ID from survey codebook,string,,,,no,,,,,yes,Q07,restricted,pk,,,Needs site input,Codebook owned by PSI/Walton
+survey_responses,response,6,Response value,string,,,,no,,,,,yes,4,restricted,,,,Draft,
+partner_operations,partner_code,1,Coded partner,string,,P01-P99,,no,^P[0-9]{2}$,,,,yes,P03,confidential,pk,,Charter s5,Draft,Stays with partner or PD custodian
+partner_operations,period,2,Reporting period,string,,YYYY-Qn,,no,^[0-9]{4}-Q[1-4]$,,,,yes,2028-Q2,confidential,pk,,,Draft,
+partner_operations,metric,3,"Yield, cost or mortality metric",string,,,,no,,,,,yes,seed_survival_pct,confidential,pk,,,Needs EC decision,Only fields needed for outcome metrics (PDA 1)
+partner_operations,value,4,Value,decimal,,,,no,,,,,yes,,confidential,,,,Draft,Published only as aggregates of 3+ operations
+resazurin_metabolism,run_id,1,Run,string,,FK resazurin_runs.run_id,,no,,,,,yes,VIMS-RZ-20271020-01,shared,pk,resazurin_runs.run_id,,Proposed,
+resazurin_metabolism,plate_id,2,Plate,string,,{run_id}-P{n},,no,^(UW|VIMS|TAMU|ARS|NOAA)-RZ-[0-9]{8}-[0-9]{2}-P[0-9]+$,,,,yes,VIMS-RZ-20271020-01-P1,shared,pk,,,Proposed,
+resazurin_metabolism,well,3,Well,string,,A1-H12 or cup number,,no,^([A-H]([1-9]|1[0-2])|[0-9]+)$,,,,yes,B3,shared,pk,,,Proposed,
+resazurin_metabolism,animal_key,4,"animal_id, or unit_id + plate + well for untagged animals (unit|P{n}-well)",string,,,,no,,,,,yes,C1-VIMS-ATL-YRK-U045|P1-B3,shared,,,,Proposed,
+resazurin_metabolism,timepoint_h,5,Hours since solution added,decimal,h,,,no,,,,,yes,1,shared,pk,,,Proposed,
+resazurin_metabolism,fluorescence_rfu,6,Raw fluorescence,decimal,RFU,,,no,,,,,yes,18342,shared,,,,Proposed,
+resazurin_metabolism,fold_change,7,RFU / the same animal's T0 RFU,decimal,,,,no,,,,,yes,1.42,shared,,,Huffmyer et al. 2025; sormi 01.00,Proposed,
+resazurin_metabolism,blank_fold_change,8,Mean T0-normalized fold change of the blanks in the same plate (or blank_group) and timepoint (SOP 13.3),decimal,,,,no,,,,,yes,1.01,shared,,,sormi 01.00,Proposed,SOP v0.1: each blank normalized to its own T0 (2026-12-04)
+resazurin_metabolism,corrected_fc,9,fold_change - blank_fold_change,decimal,,,,no,,,,,yes,0.41,shared,,,sormi 01.00,Proposed,
+resazurin_metabolism,size_mm,10,Size used for normalization (shell area mm2 or shell length mm; see resazurin_summary.size_metric),decimal,,,,no,,,,,no,38.6,shared,,,,Proposed,SOP v0.1 (2026-12-04)
+resazurin_metabolism,metabolism,11,corrected_fc / size_mm,decimal,,,,no,,,,,no,0.0106,shared,,,Huffmyer et al. 2025,Proposed,
+resazurin_metabolism,pipeline_version,12,Version of shared analysis code,string,,git tag,,no,,,,,yes,rz-pipeline v1.0.0,shared,,,,Proposed,
+resazurin_metabolism,qc_flag,13,Record-level QC flag,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,,Proposed,
+resazurin_metabolism,notes,14,Free-text comments,string,,max 500 chars,,no,,,,500,no,,shared,,,,Proposed,
+resazurin_curve_features,animal_key,1,"animal_id, or unit_id + plate + well for untagged animals (unit|P{n}-well)",string,,,,no,,,,,yes,C1-VIMS-ATL-YRK-U045|P1-B3,shared,pk,,,Proposed,
+resazurin_curve_features,run_id,2,Run,string,,FK resazurin_runs.run_id,,no,,,,,yes,VIMS-RZ-20271020-01,shared,pk,resazurin_runs.run_id,,Proposed,
+resazurin_curve_features,value_metric,3,Curve the features describe,categorical,,corrected_fc | metabolism,resazurin_curve_features.value_metric,no,,,,,yes,metabolism,shared,pk,,,Proposed,
+resazurin_curve_features,baseline_value,4,Value at T0,decimal,,,,no,,,,,yes,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,final_value,5,Value at the last timepoint,decimal,,,,no,,,,,yes,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,peak_value,6,Maximum value,decimal,,,,no,,,,,yes,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,trough_value,7,Minimum value,decimal,,,,no,,,,,yes,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,time_to_peak,8,Time of maximum,decimal,h,,,no,,,,,yes,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,time_to_trough,9,Time of minimum,decimal,h,,,no,,,,,yes,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,auc_total,10,Trapezoidal AUC over all timepoints,decimal,,,,no,,,,,yes,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,auc_early,11,AUC of segments whose midpoint <= median segment midpoint,decimal,,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,auc_late,12,AUC of the remaining (later) segments,decimal,,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,delta_auc_late_minus_early,13,auc_late - auc_early,decimal,,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,late_early_auc_ratio,14,auc_late / auc_early,decimal,,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,initial_slope,15,Slope of the first interval,decimal,per h,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,vmax,16,Maximum interval slope,decimal,per h,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,time_to_vmax,17,Midpoint time of the steepest interval,decimal,h,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,min_slope,18,Minimum interval slope,decimal,per h,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,time_to_min_slope,19,Midpoint time of the minimum slope,decimal,h,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,inflection_time,20,Midpoint time of the largest change in slope,decimal,h,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,metabolic_scope,21,peak_value - baseline_value,decimal,,,,no,,,,,yes,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,final_delta,22,final_value - baseline_value,decimal,,,,no,,,,,yes,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,depression_abs,23,Drop from peak to final value (0 if the peak is last),decimal,,,,no,,,,,yes,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,metabolic_depression_index,24,depression_abs / |metabolic_scope|,decimal,,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,resilience_ratio,25,final_value / peak_value,decimal,,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,stability_cv,26,SD / |mean| across timepoints,decimal,,,,no,,,,,no,,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,trajectory_class,27,Shape class from the sign sequence of slopes,categorical,,monotonic_increase | monotonic_decrease | rise_then_depress | depress_then_recover | stable | complex,resazurin_curve_features.trajectory_class,no,,,,,no,monotonic_increase,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,n_timepoints,28,Timepoints used,integer,,>=0,,no,,"[0,)",,,yes,5,shared,,,sormi 03.5,Proposed,
+resazurin_curve_features,pipeline_version,29,Version of shared analysis code,string,,git tag,,no,,,,,yes,rz-pipeline v1.0.0,shared,,,,Proposed,
+resazurin_curve_features,qc_flag,30,Record-level QC flag (inherited worst flag of the animal's reads),integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,,Proposed,
+resazurin_curve_features,notes,31,Free-text comments,string,,max 500 chars,,no,,,,500,no,,shared,,,,Proposed,
+experiments,experiment_id,1,Repo experiment,string,,C{cycle}-{NODE}-{shortname},,no,^(C[0-9]+|GAM)-(UW|VIMS|TAMU|ARS|NOAA|HUB)-[a-z0-9]+$,,,,yes,C1-VIMS-heatpriming,shared,pk,,Repo standard,Proposed,Primary key
+experiments,node,2,Owning node (HUB for cross-node),categorical,,UW | VIMS | TAMU | ARS | NOAA | HUB,experiments.node,no,,,,,yes,VIMS,shared,,,,Proposed,
+experiments,cycle,3,Production cycle,categorical,,vocab:cycle,cycle,no,,,,,yes,C1,shared,,,,Proposed,
+experiments,title,4,Human-readable title,string,,,,no,,,,,yes,,shared,,,,Proposed,
+experiments,assays,5,Semicolon list of tables expected,string,,,,no,,,,,yes,resazurin_runs;resazurin_reads,shared,,,,Proposed,
+experiments,start_date,6,Start,date,,YYYYMMDD,,no,,,,,yes,20271020,shared,,,,Proposed,"YYYYMMDD only (e.g. 20271020): Excel keeps 8 digits as typed when it saves a CSV, but rewrites dashed dates (2026-12-04)"
+experiments,end_date,7,End (NA while running),date,,YYYYMMDD,,no,,,,,no,,shared,,,,Proposed,YYYYMMDD only; NA while running (2026-12-04)
+experiments,status,8,Status,categorical,,planned | in_progress | complete,experiments.status,no,,,,,yes,complete,shared,,,,Proposed,
+experiments,contact_operator_id,9,Point of contact: initials (free text; no registration),string,,max 100 chars,,no,,,,100,yes,ASH,shared,,,,Proposed,Was an operator ID until 2026-12-02; operators are no longer registered
+experiments,drive_folder,10,Link to the Drive folder with instrument exports and images,string,,,,no,,,,,no,,shared,,,,Proposed,
+experiments,notes,11,Free text,string,,max 500 chars,,no,,,,500,no,,shared,,,,Proposed,
+ebv,subject_type,1,What the breeding value is for: a parent (broodstock) or a family,categorical,,broodstock | family,ebv.subject_type,no,,,,,yes,broodstock,shared,,,breeding-priming repo (2026-12-04),Proposed,
+ebv,subject_id,2,broodstock_id or family_id the breeding value belongs to,string,,FK by subject_type: broodstock=broodstock.broodstock_id; family=families.family_id,,no,,,,,yes,C1-VIMS-B0007,shared,pk,subject_type:broodstock=broodstock.broodstock_id;family=families.family_id,breeding-priming repo (2026-12-04),Proposed,
+ebv,trait,3,Trait the breeding value is for,categorical,,vocab:ebv_trait,ebv_trait,no,,,,,yes,survival,shared,pk,,breeding-priming repo (2026-12-04),Proposed,Add new traits to vocab ebv_trait
+ebv,ebv,4,Estimated breeding value,decimal,see ebv_unit,,,no,,,,,yes,0.12,shared,,,breeding-priming repo (2026-12-04),Proposed,
+ebv,ebv_unit,5,"Unit or scale of the EBV (e.g. mm, proportion surviving, SD units)",string,,max 50 chars,,no,,,,50,yes,proportion surviving,shared,,,breeding-priming repo (2026-12-04),Proposed,
+ebv,accuracy,6,Accuracy of the EBV (correlation with the true breeding value),decimal,,0-1,,no,,"[0,1]",,,no,0.62,shared,,,breeding-priming repo (2026-12-04),Proposed,
+ebv,evaluation_date,7,Date the genetic evaluation that produced this EBV was run,date,,,,no,,,,,yes,2027-05-01,shared,pk,,breeding-priming repo (2026-12-04),Proposed,A new evaluation is new rows with a new date; older rows are kept
+ebv,evaluation_model,8,Software and model of the evaluation,string,,max 200 chars,,no,,,,200,yes,ASReml animal model (pedigree),shared,,,breeding-priming repo (2026-12-04),Proposed,
+ebv,qc_flag,9,QC flag,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,breeding-priming repo (2026-12-04),Proposed,
+ebv,notes,10,Free text,string,,,,no,,,,,no,,shared,,,breeding-priming repo (2026-12-04),Proposed,
+sensors,sensor_id,1,Sensor code,string,,{NODE}-{TYPE}{nn},,no,^(UW|VIMS|TAMU|ARS|NOAA)-[A-Z0-9]+(-[0-9]+)?$,,,,yes,VIMS-HOBO03,shared,pk,,breeding-priming repo (2026-12-04),Proposed,Must match the label on the instrument
+sensors,node,2,Node that owns the sensor,categorical,,vocab:node,node,no,,,,,yes,VIMS,shared,,,breeding-priming repo (2026-12-04),Proposed,
+sensors,sensor_type,3,Kind of instrument,categorical,,sonde | logger | handheld,sensors.sensor_type,no,,,,,yes,logger,shared,,,breeding-priming repo (2026-12-04),Proposed,sonde = multiparameter (e.g. YSI EXO); logger = single/dual parameter (e.g. HOBO); handheld = meter read by hand
+sensors,make,4,Manufacturer,string,,,,no,,,,,yes,Onset,shared,,,breeding-priming repo (2026-12-04),Proposed,
+sensors,model,5,Model,string,,,,no,,,,,yes,HOBO U24-002-C,shared,,,breeding-priming repo (2026-12-04),Proposed,
+sensors,serial,6,Serial number,string,,,,no,,,,,no,20934511,shared,,,breeding-priming repo (2026-12-04),Proposed,
+sensors,parameters,7,Parameters it measures,string,,semicolon list from vocab:env_parameter,env_parameter,yes,,,,,yes,temp_c;sal_psu,shared,,,breeding-priming repo (2026-12-04),Proposed,
+sensors,notes,8,Free text,string,,,,no,,,,,no,,shared,,,breeding-priming repo (2026-12-04),Proposed,
+sensor_deployments,sensor_id,1,Sensor deployed,string,,FK sensors.sensor_id,,no,,,,,yes,VIMS-HOBO03,shared,pk,sensors.sensor_id,breeding-priming repo (2026-12-04),Proposed,
+sensor_deployments,site_id,2,Where it was deployed,string,,FK sites.site_id,,no,,,,,yes,ATL-HUN,shared,,sites.site_id,breeding-priming repo (2026-12-04),Proposed,
+sensor_deployments,deploy_datetime,3,When it went in the water,datetime,,,,no,,,,,yes,2027-07-19T10:00:00-04:00,shared,pk,,breeding-priming repo (2026-12-04),Proposed,Readings before this are dropped
+sensor_deployments,retrieve_datetime,4,When it came out of the water,datetime,,,,no,,,,,cond,2027-10-19T09:30:00-04:00,shared,,,breeding-priming repo (2026-12-04),Proposed,Readings after this are dropped; NA while still deployed
+sensor_deployments,depth_m,5,Sensor depth,decimal,m,,,no,,,,,yes,1.0,shared,,,breeding-priming repo (2026-12-04),Proposed,
+sensor_deployments,logger_file,6,Logger export with its readings (file name in raw/env/),string,,,,no,,,,,cond,VIMS-HOBO03_20271019.csv,shared,,,breeding-priming repo (2026-12-04),Proposed,
+sensor_deployments,n_readings,7,Readings kept (inside the deployment window),integer,count,>=0,,no,,"[0,)",,,yes,8832,shared,,,breeding-priming repo (2026-12-04),Proposed,Written by the pipeline
+sensor_deployments,n_flagged,8,Readings with qartod_flag 3 or 4,integer,count,>=0,,no,,"[0,)",,,yes,12,shared,,,breeding-priming repo (2026-12-04),Proposed,Written by the pipeline
+sensor_deployments,qc_flag,9,QC flag,integer,,vocab:qc_flag,qc_flag,no,,,,,yes,1,shared,,,breeding-priming repo (2026-12-04),Proposed,
+sensor_deployments,notes,10,Free text,string,,,,no,,,,,no,,shared,,,breeding-priming repo (2026-12-04),Proposed,

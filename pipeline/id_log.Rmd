@@ -1,0 +1,86 @@
+---
+title: "ID log"
+output:
+  html_document:
+    code_folding: hide
+---
+
+Rebuilds `metadata/ID_LOG.md`: for each node, every kind of ID in use (broodstock, families, tagged animals, units, samples, priming events, challenges, sensors), how many there are, the highest number used and the **next free** one. Uploaders look there before giving out new IDs. The `Experiment reports` workflow runs this on every pull request that changes uploads.
+
+```bash
+Rscript -e 'rmarkdown::render("pipeline/id_log.Rmd", output_dir = "outputs/html")'
+```
+
+```{r setup, include = FALSE, purl = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = TRUE, comment = "")
+root <- Sys.getenv("OYSTERCAP_ROOT", "")
+if (!nzchar(root)) {
+  root <- normalizePath(getwd())
+  while (!file.exists(file.path(root, "metadata", "data_dictionary.csv"))) {
+    if (dirname(root) == root) stop("Knit this file from inside the breeding-priming repo")
+    root <- dirname(root)
+  }
+}
+source_rmd <- function(path, envir = parent.frame()) {
+  lines <- readLines(path, warn = FALSE)
+  code <- character(); inside <- FALSE; keep <- FALSE
+  for (l in lines) {
+    if (!inside && grepl("^\\s*```+\\s*\\{r", l)) { inside <- TRUE; keep <- !grepl("purl\\s*=\\s*FALSE", l); next }
+    if (inside && grepl("^\\s*```+\\s*$", l)) { inside <- FALSE; next }
+    if (inside && keep) code <- c(code, l)
+  }
+  eval(parse(text = code, keep.source = FALSE), envir = envir)
+  invisible(path)
+}
+source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
+source_rmd(file.path(root, "pipeline", "loggers.Rmd"))
+source_rmd(file.path(root, "pipeline", "build.Rmd"))
+```
+
+```{r log}
+dd <- read_dictionary(root); spec <- read_wb_spec(root)
+all <- list()
+exps <- experiment_dirs(root)
+for (i in seq_len(nrow(exps))) {
+  b <- build_experiment(root, exps$node_dir[i], exps$experiment_dir[i], dd, spec)
+  for (t in names(b$tables)) all[[t]] <- c(all[[t]], list(b$tables[[t]]))
+}
+ids <- function(t, f) unique(unlist(lapply(all[[t]], function(d) d[[f]])))
+# (kind, table, field, regex with (prefix)(number), digits)
+KINDS <- list(
+  list("Broodstock", "broodstock", "broodstock_id", "^(.*-B)([0-9]+)$", 4),
+  list("Families", "families", "family_id", "^(.*-F)([0-9]+)$", 3),
+  list("Tagged animals (per family)", "animals", "animal_id", "^(.*-T)([0-9]+)$", 4),
+  list("Units (per site)", "deployment_units", "unit_id", "^(.*-U)([0-9]+)$", 3),
+  list("Samples", "samples", "sample_id", "^(.*-S)([0-9]+)$", 5),
+  list("Priming events", "priming_events", "priming_event_id", "^(.*-PE)([0-9]+)$", 4),
+  list("Challenges", "challenge_trials", "challenge_id", "^(.*-CH)([0-9]+)$", 3))
+rows <- list()
+for (k in KINDS) {
+  x <- ids(k[[2]], k[[3]]); x <- x[!is.na(x) & x != "NA" & grepl(k[[4]], x)]
+  if (!length(x)) next
+  pre <- sub(k[[4]], "\\1", x); n <- as.integer(sub(k[[4]], "\\2", x))
+  node <- ifelse(grepl("^(C[0-9]+|GAM)-", pre), sub("^[^-]+-([A-Z]+)-.*$", "\\1", pre), sub("^([A-Z]+)-.*$", "\\1", pre))
+  for (p in sort(unique(pre))) {
+    j <- pre == p
+    rows[[length(rows) + 1]] <- data.frame(node = node[j][1], kind = k[[1]], series = paste0(p, strrep("n", k[[5]])), in_use = sum(j),
+                                           highest = paste0(p, formatC(max(n[j]), width = k[[5]], flag = "0")),
+                                           next_free = paste0(p, formatC(max(n[j]) + 1, width = k[[5]], flag = "0")))
+  }
+}
+log <- do.call(rbind, rows)
+log <- log[order(log$node, match(log$kind, vapply(KINDS, `[[`, "", 1)), log$series), ]
+sens <- read_csv_text(file.path(root, "metadata", "sensors.csv"))
+md <- c("# ID log", "",
+        sprintf("_Rebuilt by `pipeline/id_log.Rmd` on %s from every upload in the repo. Don't edit by hand._", format(Sys.Date(), "%Y%m%d")), "",
+        "Before giving out new IDs, take the **next free** number of the series and count up. IDs are never reused, even for an animal that died or a unit that was lost.",
+        "The ID patterns are in `metadata/id_scheme.csv`.", "")
+for (n in sort(unique(log$node))) {
+  d <- log[log$node == n, c("kind", "series", "in_use", "highest", "next_free")]
+  md <- c(md, paste0("## ", n), "", knitr::kable(d, format = "pipe", row.names = FALSE), "")
+  s <- sens[sens$node == n, c("sensor_id", "sensor_type", "make", "model", "parameters")]
+  if (nrow(s)) md <- c(md, "Sensors (`metadata/sensors.csv`):", "", knitr::kable(s, format = "pipe", row.names = FALSE), "")
+}
+writeLines(md, file.path(root, "metadata", "ID_LOG.md"))
+knitr::kable(log, row.names = FALSE)
+```

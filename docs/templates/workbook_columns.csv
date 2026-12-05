@@ -1,0 +1,172 @@
+workbook,folder,tab,table,order,column,field,required,vocab,example,help
+breeding,breeding,Broodstock,broodstock,1,broodstock_id,broodstock_id,yes,,C1-VIMS-B0007,Unique ID for a conditioned parent. Primary key
+breeding,breeding,Broodstock,broodstock,2,species,species,yes,species,CVIR,Species. Pick from the list
+breeding,breeding,Broodstock,broodstock,3,node,node,auto,node,VIMS,Leave empty: taken from the folder
+breeding,breeding,Broodstock,broodstock,4,cycle,cycle,auto,cycle,C1,Leave empty: taken from the experiment ID
+breeding,breeding,Broodstock,broodstock,5,source_program,source_program,yes,source_program,ABC,Breeding program of origin. Pick from the list
+breeding,breeding,Broodstock,broodstock,6,source_line,source_line,yes,,ABC-DEBY-2024-11,Line or family designation in the source program. Use the program's native code; do not recode
+breeding,breeding,Broodstock,broodstock,7,physical_tag,physical_tag,no,,Y-0412,Physical tag on the animal
+breeding,breeding,Broodstock,broodstock,8,sex,sex,cond,sex,F,Sex at spawning. Pick from the list. Required once spawned
+breeding,breeding,Broodstock,broodstock,9,ploidy,ploidy,yes,broodstock.ploidy,2n,Ploidy. Pick from the list
+breeding,breeding,Broodstock,broodstock,10,age_months,age_months,no,,12,"Age at start of conditioning, months"
+breeding,breeding,Broodstock,broodstock,11,priming_treatment,priming_treatment,yes,priming_treatment,IMM-PIC,Priming treatment assigned. Pick from the list
+breeding,breeding,Broodstock,broodstock,12,conditioning_tank_id,conditioning_tank_id,yes,,VIMS-T03,Tank or unit during conditioning. Tank is a random effect in models
+breeding,breeding,Broodstock,broodstock,13,conditioning_start,conditioning_start,yes,,20270301,Date conditioning began. YYYYMMDD
+breeding,breeding,Broodstock,broodstock,14,shell_length_mm,shell_length_mm,no,,84.2,"Shell length at conditioning start, mm"
+breeding,breeding,Broodstock,broodstock,15,tissue_sample_id,tissue_sample_id,cond,,C1-VIMS-S00031,Sample ID of tissue taken for genotyping/parentage
+breeding,breeding,Broodstock,broodstock,16,fate,fate,no,broodstock.fate,spawned,Status at end of cycle. Pick from the list
+breeding,breeding,Broodstock,broodstock,17,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+breeding,breeding,Broodstock,broodstock,18,notes,notes,no,,,Free-text comments; do not put data values here
+breeding,breeding,Priming,priming_events,1,priming_event_id,priming_event_id,yes,,VIMS-PE0012,One exposure session applied to a tank or group. Primary key
+breeding,breeding,Priming,priming_events,2,conditioning_tank_id,conditioning_tank_id,yes,,VIMS-T03,Tank(s) exposed
+breeding,breeding,Priming,priming_events,3,priming_treatment,priming_treatment,yes,priming_treatment,IMM-PIC,Treatment applied. Pick from the list
+breeding,breeding,Priming,priming_events,4,exposure_number,exposure_number,yes,,3,Sequential exposure within the regime
+breeding,breeding,Priming,priming_events,5,start_date,start_datetime,yes,,20270315,"Exposure start: the day, YYYYMMDD"
+breeding,breeding,Priming,priming_events,6,start_time,start_datetime,yes,,09:00,"Exposure start: clock time, HH:MM, local time"
+breeding,breeding,Priming,priming_events,7,duration_h,duration_h,yes,,2,"Exposure duration, h"
+breeding,breeding,Priming,priming_events,8,agent,agent,yes,priming_events.agent,poly_IC,"Immune agent, if any. Pick from the list"
+breeding,breeding,Priming,priming_events,9,agent_conc,agent_conc,cond,,,"Agent concentration, µg/mL. Needed for IMM treatments; confirm units per node"
+breeding,breeding,Priming,priming_events,10,agent_lot,agent_lot,cond,,,Reagent lot of immune agent
+breeding,breeding,Priming,priming_events,11,target_temp_c,target_temp_c,yes,,38,"Target temperature, °C"
+breeding,breeding,Priming,priming_events,12,target_salinity_psu,target_salinity_psu,yes,,2,"Target salinity, PSU"
+breeding,breeding,Priming,priming_events,13,target_ph_total,target_ph_total,cond,,7.4,"Target pH, pH (total scale). Confirm pH scale (total vs NBS) across nodes"
+breeding,breeding,Priming,priming_events,14,measured_temp_c,measured_temp_c,no,,37.8,"Mean measured temperature, °C"
+breeding,breeding,Priming,priming_events,15,measured_salinity_psu,measured_salinity_psu,no,,,"Mean measured salinity, PSU"
+breeding,breeding,Priming,priming_events,16,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+breeding,breeding,Priming,priming_events,17,notes,notes,no,,,Free-text comments; do not put data values here
+breeding,breeding,Families,families,1,family_id,family_id,yes,,C1-VIMS-F012,Unique family or batch produced by a cross. Primary key
+breeding,breeding,Families,families,2,cross_type,cross_type,yes,cross_type,pair,How the family was made. Pick from the list. TAMU batches are strip-spawn batches
+breeding,breeding,Families,families,3,dam_id,dam_id,cond,,C1-VIMS-B0007,Female parent. Required for pair crosses
+breeding,breeding,Families,families,4,sire_id,sire_id,cond,,C1-VIMS-B0021,Male parent
+breeding,breeding,Families,families,5,parent_ids,parent_ids,cond,,,All contributing parents for batch/mass crosses (several: separate with ;). Parentage assigned later via GT-seq
+breeding,breeding,Families,families,6,priming_treatment,priming_treatment,yes,priming_treatment,IMM-PIC,Parental treatment of the family. Pick from the list
+breeding,breeding,Families,families,7,spawn_date,spawn_date,yes,,20270420,Date of fertilization. YYYYMMDD. Anchor for months_post_spawn
+breeding,breeding,Families,families,8,ebv_source,ebv_source,no,,,"Estimated breeding value used in mate allocation, program units"
+breeding,breeding,Families,families,9,n_eyed_larvae_set,n_eyed_larvae_set,no,,50000,Eyed larvae set
+breeding,breeding,Families,families,10,set_date,set_date,no,,,Date set on microcultch. YYYYMMDD
+breeding,breeding,Families,families,11,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+breeding,breeding,Families,families,12,notes,notes,no,,,Free-text comments; do not put data values here
+breeding,breeding,Animals,animals,1,animal_id,animal_id,yes,,C1-ARS-F031-T0458,Individually tracked offspring (tagged animals only). Primary key; untagged animals tracked at unit level
+breeding,breeding,Animals,animals,2,family_id,family_id,yes,,C1-ARS-F031,Family
+breeding,breeding,Animals,animals,3,tag_type,tag_type,yes,animals.tag_type,glue_on,Tag type. Pick from the list
+breeding,breeding,Animals,animals,4,tag_code,tag_code,yes,,458-Y,Code printed on tag
+breeding,breeding,Animals,animals,5,tag_date,tag_date,yes,,20270702,Date tagged. YYYYMMDD
+breeding,breeding,Animals,animals,6,size_at_tag_mm,size_at_tag_mm,no,,7.4,"Shell length when tagged, mm"
+breeding,breeding,EBV,ebv,1,subject_type,subject_type,yes,ebv.subject_type,broodstock,What the breeding value is for: a parent (broodstock) or a family. Pick from the list
+breeding,breeding,EBV,ebv,2,subject_id,subject_id,yes,,C1-VIMS-B0007,broodstock_id or family_id the breeding value belongs to
+breeding,breeding,EBV,ebv,3,trait,trait,yes,ebv_trait,survival,Trait the breeding value is for. Pick from the list. Add new traits to vocab ebv_trait
+breeding,breeding,EBV,ebv,4,ebv,ebv,yes,,0.12,Estimated breeding value
+breeding,breeding,EBV,ebv,5,ebv_unit,ebv_unit,yes,,proportion surviving,"Unit or scale of the EBV (e.g. mm, proportion surviving, SD units)"
+breeding,breeding,EBV,ebv,6,accuracy,accuracy,no,,0.62,Accuracy of the EBV (correlation with the true breeding value)
+breeding,breeding,EBV,ebv,7,evaluation_date,evaluation_date,yes,,20270501,Date the genetic evaluation that produced this EBV was run. YYYYMMDD. A new evaluation is new rows with a new date; older rows are kept
+breeding,breeding,EBV,ebv,8,evaluation_model,evaluation_model,yes,,ASReml animal model (pedigree),Software and model of the evaluation
+breeding,breeding,EBV,ebv,9,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+breeding,breeding,EBV,ebv,10,notes,notes,no,,,Free text
+field,field,Units,deployment_units,1,unit_id,unit_id,yes,,C1-VIMS-ATL-YRK-U045,"Basket, bag, cage or silo holding a known group. Primary key"
+field,field,Units,deployment_units,2,site_id,site_id,yes,,ATL-YRK,Deployment site
+field,field,Units,deployment_units,3,family_id,family_id,yes,,C1-VIMS-F012,Family (or 'POOLED'). TAMU pools batches at 1 mm
+field,field,Units,deployment_units,4,priming_treatment,priming_treatment,yes,priming_treatment,IMM-PIC,Treatment group. Pick from the list
+field,field,Units,deployment_units,5,replicate,replicate,yes,,2,Replicate number within family x treatment x site
+field,field,Units,deployment_units,6,gear_type,gear_type,yes,gear_type,basket,Culture gear. Pick from the list
+field,field,Units,deployment_units,7,deploy_date,deploy_date,yes,,20270720,Date deployed. YYYYMMDD
+field,field,Units,deployment_units,8,n_stocked,n_stocked,yes,,500,Animals stocked
+field,field,Units,deployment_units,9,size_at_deploy_mm,size_at_deploy_mm,yes,,6,"Mean or screen size at deployment, mm"
+field,field,Units,deployment_units,10,size_method,size_method,yes,deployment_units.size_method,screen,How size_at_deploy_mm was determined. Pick from the list
+field,field,Units,deployment_units,11,retrieve_date,retrieve_date,no,,,Date unit was ended. YYYYMMDD
+field,field,Units,deployment_units,12,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+field,field,Units,deployment_units,13,notes,notes,no,,,Free-text comments; do not put data values here
+field,field,Counts,field_survival,1,unit_id,unit_id,yes,,C1-VIMS-ATL-YRK-U045,Unit checked. PK = unit_id + obs_date
+field,field,Counts,field_survival,2,obs_date,obs_date,yes,,20271020,Date of count. YYYYMMDD
+field,field,Counts,field_survival,3,months_post_spawn,months_post_spawn,auto,,6,Leave empty: worked out from the family's spawn date
+field,field,Counts,field_survival,4,n_live,n_live,yes,,431,Live animals counted
+field,field,Counts,field_survival,5,n_dead,n_dead,yes,,37,Dead (gaping or empty) since last count
+field,field,Counts,field_survival,6,n_removed,n_removed,yes,,15,Removed for sampling or density reduction. Needed to compute survival correctly
+field,field,Counts,field_survival,7,count_method,count_method,yes,field_survival.count_method,full,Whole count or subsample estimate. Pick from the list
+field,field,Counts,field_survival,8,operator_id,operator_id,yes,,VIMS-OP02,"Initials of the person who counted (free text; no registration). Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+field,field,Counts,field_survival,9,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+field,field,Counts,field_survival,10,notes,notes,no,,,Free-text comments; do not put data values here
+field,field,Measurements,measurements,1,measurement_id,measurement_id,auto,,UW-RZ-20271021-01-P3-B4,"Leave empty: made from the unit (or animal), the date and the row order, e.g. C1-VIMS-ATL-YRK-U001-20271019-01"
+field,field,Measurements,measurements,2,unit_id,unit_id,no,,bag 3,"Optional bag or tray label the oyster came from (free text; no registration). Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+field,field,Measurements,measurements,3,animal_id,animal_id,cond,,,Tagged animal measured
+field,field,Measurements,measurements,4,obs_date,obs_date,yes,,20271020,Date measured. YYYYMMDD
+field,field,Measurements,measurements,5,shell_area_mm2,shell_area_mm2,no,,412.5,"Projected shell area from a 2D image measured in ImageJ (SOP 11), mm2. Size used to normalize resazurin results"
+field,field,Measurements,measurements,6,feret_mm,feret_mm,no,,28.4,"Maximum shell length (Feret's diameter) from the same image (SOP 11.2, optional), mm"
+field,field,Measurements,measurements,7,image_file,image_file,no,,C1-VIMS-S00412.jpg,File name of the sizing image (kept on Drive)
+field,field,Measurements,measurements,8,shell_length_mm,shell_length_mm,no,,38.6,"Longest anterior-posterior shell dimension, mm. Not required: SOP v0.1 measures projected shell area (shell_area_mm2) instead; length is optional (2026-12-04)"
+field,field,Measurements,measurements,9,shell_width_mm,shell_width_mm,no,,,"Shell width, mm"
+field,field,Measurements,measurements,10,shell_depth_mm,shell_depth_mm,no,,,"Shell depth (cup), mm. Shell shape is an ABC selection trait"
+field,field,Measurements,measurements,11,total_weight_g,total_weight_g,no,,6.42,"Whole live weight, g. Not required: resazurin size sheets record shell length; weight is optional (2026-12-02)"
+field,field,Measurements,measurements,12,wet_meat_weight_g,wet_meat_weight_g,no,,,"Shucked wet tissue weight, g"
+field,field,Measurements,measurements,13,dry_meat_weight_g,dry_meat_weight_g,no,,,"Dried tissue weight, g"
+field,field,Measurements,measurements,14,condition_index,condition_index,no,,,"Condition index. Pick one formula (e.g., Lucas & Beninger) project-wide"
+field,field,Measurements,measurements,15,operator_id,operator_id,no,,ASH,"Initials of the person who measured (free text; no registration). Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+field,field,Measurements,measurements,16,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+field,field,Measurements,measurements,17,notes,notes,no,,,Free-text comments; do not put data values here
+env,env,Deployments,sensor_deployments,1,sensor_id,sensor_id,yes,,VIMS-HOBO03,"Logger or sonde code, as registered in metadata/sensors.csv"
+env,env,Deployments,sensor_deployments,2,site_id,site_id,yes,,ATL-HUN,Site code (data/hub site list)
+env,env,Deployments,sensor_deployments,3,depth_m,depth_m,yes,,1.0,"Sensor depth, m"
+env,env,Deployments,sensor_deployments,4,deploy_date,deploy_date,yes,,20270719,"Day it went in the water, YYYYMMDD"
+env,env,Deployments,sensor_deployments,5,deploy_time,deploy_time,yes,,10:00,"Clock time it went in the water, HH:MM, local time (readings before this are dropped)"
+env,env,Deployments,sensor_deployments,6,retrieve_date,retrieve_date,cond,,20270722,"Day it came out, YYYYMMDD (empty while it is still out)"
+env,env,Deployments,sensor_deployments,7,retrieve_time,retrieve_time,cond,,09:30,"Clock time it came out, HH:MM, local time (readings after this are dropped)"
+env,env,Deployments,sensor_deployments,8,logger_file,logger_file,cond,,VIMS-HOBO03_20270722.csv,Name of the exported logger file you put in the same env/ folder (empty only while it is still out)
+env,env,Deployments,sensor_deployments,9,logger_clock,logger_clock,no,,local,"Clock of the times in the logger file: local, UTC, or an offset like -04:00. Empty = read from the file header, else local"
+env,env,Deployments,sensor_deployments,10,qc_flag,qc_flag,no,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+env,env,Deployments,sensor_deployments,11,notes,notes,no,,,"Anything else (fouling, logger found out of the water ...)"
+env,env,Handheld,env_timeseries,1,date,date,yes,,20270719,"Day of the reading, YYYYMMDD"
+env,env,Handheld,env_timeseries,2,time,time,yes,,10:15,"Clock time, HH:MM, local time"
+env,env,Handheld,env_timeseries,3,site_id,site_id,yes,,ATL-YRK,Site code
+env,env,Handheld,env_timeseries,4,sensor_id,sensor_id,yes,,VIMS-YSI01,"Meter code, as registered in metadata/sensors.csv (a refractometer is a meter too)"
+env,env,Handheld,env_timeseries,5,depth_m,depth_m,yes,,0.5,"Depth of the reading, m (0 = surface)"
+env,env,Handheld,env_timeseries,6,temp_c,temp_c,no,,26.4,"Water temperature, degC"
+env,env,Handheld,env_timeseries,7,sal_psu,sal_psu,no,,18.2,"Salinity, PSU (ppt from a refractometer is fine)"
+env,env,Handheld,env_timeseries,8,do_mg_l,do_mg_l,no,,6.8,"Dissolved oxygen, mg/L"
+env,env,Handheld,env_timeseries,9,do_pct_sat,do_pct_sat,no,,92,"Dissolved oxygen, % saturation"
+env,env,Handheld,env_timeseries,10,ph_total,ph_total,no,,7.9,pH (total scale; say NBS in notes if NBS)
+env,env,Handheld,env_timeseries,11,chl_ug_l,chl_ug_l,no,,,"Chlorophyll, ug/L"
+env,env,Handheld,env_timeseries,12,turb_fnu,turb_fnu,no,,,"Turbidity, FNU"
+env,env,Handheld,env_timeseries,13,notes,notes,no,,,Anything else
+env,env,Calibration,sensor_calibration,1,sensor_id,sensor_id,yes,,ARS-EXO2-02,"Sensor make, model and serial or label (free text). Every sensor and handheld meter is registered in metadata/sensors.csv"
+env,env,Calibration,sensor_calibration,2,cal_date,cal_date,yes,,20270801,Calibration/check date. YYYYMMDD
+env,env,Calibration,sensor_calibration,3,phase,phase,yes,sensor_calibration.phase,pre,Pre- or post-deployment. Pick from the list
+env,env,Calibration,sensor_calibration,4,parameter,parameter,yes,env_parameter,ph_total,Parameter checked. Pick from the list
+env,env,Calibration,sensor_calibration,5,standard_value,standard_value,yes,,7.00,Certified standard value
+env,env,Calibration,sensor_calibration,6,sensor_reading,sensor_reading,yes,,7.03,Sensor reading against standard
+env,env,Calibration,sensor_calibration,7,standard_lot,standard_lot,yes,,,Standard lot / certificate
+env,env,Calibration,sensor_calibration,8,pass,pass,yes,,TRUE,Within tolerance. Tolerances per parameter to be set in QC protocol
+challenge,challenge,Trial,challenge_trials,1,challenge_id,challenge_id,yes,,ARS-CH003,One lab stress challenge. Primary key
+challenge,challenge,Trial,challenge_trials,2,challenge_type,challenge_type,yes,challenge_trials.challenge_type,heat_ph,Stressor. Pick from the list
+challenge,challenge,Trial,challenge_trials,3,target_temp_c,target_temp_c,yes,,38,"Target temperature, °C"
+challenge,challenge,Trial,challenge_trials,4,target_salinity_psu,target_salinity_psu,yes,,,"Target salinity, PSU"
+challenge,challenge,Trial,challenge_trials,5,target_ph_total,target_ph_total,cond,,7.4,"Target pH, pH (total)"
+challenge,challenge,Trial,challenge_trials,6,size_class,size_class,yes,,6-10 mm,Size class challenged
+challenge,challenge,Trial,challenge_trials,7,start_date,start_datetime,yes,,20270802,"Start: the day, YYYYMMDD"
+challenge,challenge,Trial,challenge_trials,8,start_time,start_datetime,yes,,08:00,"Start: clock time, HH:MM, local time"
+challenge,challenge,Trial,challenge_trials,9,end_rule,end_rule,yes,,60% mortality or <=2 deaths/3 d,Stopping rule applied
+challenge,challenge,Checks,challenge_checks,1,challenge_id,challenge_id,yes,,ARS-CH003,Challenge. PK = challenge_id + tank_id + family_id + check_datetime
+challenge,challenge,Checks,challenge_checks,2,tank_id,tank_id,yes,,OSU-T07,Challenge tank
+challenge,challenge,Checks,challenge_checks,3,family_id,family_id,yes,,C1-ARS-F031,Family (from tag) or POOLED
+challenge,challenge,Checks,challenge_checks,4,priming_treatment,priming_treatment,yes,priming_treatment,CTRL,Treatment group. Pick from the list
+challenge,challenge,Checks,challenge_checks,5,check_date,check_datetime,yes,,20270803,"Mortality check time: the day, YYYYMMDD"
+challenge,challenge,Checks,challenge_checks,6,check_time,check_datetime,yes,,08:00,"Mortality check time: clock time, HH:MM, local time"
+challenge,challenge,Checks,challenge_checks,7,n_dead_new,n_dead_new,yes,,4,New deaths since previous check
+challenge,challenge,Checks,challenge_checks,8,n_at_risk,n_at_risk,yes,,96,Animals alive at start of interval
+lab,lab,Samples,samples,1,sample_id,sample_id,yes,,C1-UW-S00412,Any physical tissue/gamete sample. Primary key
+lab,lab,Samples,samples,2,source_type,source_type,yes,samples.source_type,broodstock,What it came from. Pick from the list
+lab,lab,Samples,samples,3,source_id,source_id,yes,,C1-UW-B0003,"broodstock_id, animal_id or unit_id"
+lab,lab,Samples,samples,4,tissue,tissue,yes,tissue,eggs,Tissue. Pick from the list
+lab,lab,Samples,samples,5,collection_date,collection_date,yes,,20270510,Date collected. YYYYMMDD
+lab,lab,Samples,samples,6,preservation,preservation,yes,samples.preservation,snap_frozen_-80,Preservation method. Pick from the list
+lab,lab,Samples,samples,7,intended_assays,intended_assays,no,molecular_assay,rnaseq;mirna,Planned assays. Pick from the list (several: separate with ;)
+lab,lab,Disease qPCR,disease_qpcr,1,sample_id,sample_id,yes,,C1-VIMS-S01183,Tissue sample tested. PK = sample_id + target
+lab,lab,Disease qPCR,disease_qpcr,2,target,target,yes,pathogen,PMAR,Pathogen target. Pick from the list
+lab,lab,Disease qPCR,disease_qpcr,3,assay_ref,assay_ref,yes,,duplex DeFaveri 2009 / Wilbur 2012,Assay citation/version
+lab,lab,Disease qPCR,disease_qpcr,4,ct_mean,ct_mean,cond,,27.4,"Mean Ct of technical replicates, cycles. Blank if no amplification"
+lab,lab,Disease qPCR,disease_qpcr,5,n_tech_reps,n_tech_reps,yes,,2,Technical replicates
+lab,lab,Disease qPCR,disease_qpcr,6,log10_copies_per_ul,log10_copies_per_ul,cond,,3.12,"Infection intensity, log10 copies/µL total DNA"
+lab,lab,Disease qPCR,disease_qpcr,7,detected,detected,yes,,TRUE,Positive call. Prevalence computed from this
+lab,lab,Disease qPCR,disease_qpcr,8,lod_copies_per_ul,lod_copies_per_ul,yes,,,"Limit of detection for the plate, copies/µL"
+lab,lab,Disease qPCR,disease_qpcr,9,qpcr_plate_id,qpcr_plate_id,yes,,VIMS-QP-0042,qPCR plate
+lab,lab,Disease qPCR,disease_qpcr,10,instrument_id,instrument_id,yes,,VIMS-QS3,"Thermocycler make and model (free text). Node metadata files replace the unit, operator and instrument registries (2026-12-02)"
+lab,lab,Disease qPCR,disease_qpcr,11,qc_flag,qc_flag,auto,qc_flag,,"Leave empty if all is well (= 1, pass). 3 = suspect, 4 = fail (say why in notes)"
+lab,lab,Disease qPCR,disease_qpcr,12,notes,notes,no,,,Free-text comments; do not put data values here

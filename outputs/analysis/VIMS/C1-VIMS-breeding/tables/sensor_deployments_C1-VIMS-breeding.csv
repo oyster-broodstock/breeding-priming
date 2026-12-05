@@ -1,0 +1,3 @@
+sensor_id,site_id,deploy_datetime,retrieve_datetime,depth_m,logger_file,n_readings,n_flagged,qc_flag,notes
+VIMS-EXO2-01,ATL-YRK,2027-07-18T19:30:00-04:00,2027-07-21T19:30:00-04:00,1,VIMS-EXO2-01_20270721.csv,72,2,1,"MOCK DATA. 3 reading time(s) outside the deployment window dropped. columns not used: Site Name; Cond µS/cm; SpCond µS/cm; pH mV; Battery V. clock: local, America/New_York (env workbook)"
+VIMS-HOBO03,ATL-HUN,2027-07-18T19:30:00-04:00,2027-07-21T19:30:00-04:00,0.5,VIMS-HOBO03_20270721.csv,289,1,1,MOCK DATA. 5 reading time(s) outside the deployment window dropped. columns not used: Coupler Detached (LGR S/N: 20934511); Coupler Attached (LGR S/N: 20934511); Host Connected (LGR S/N: 20934511); End Of File (LGR S/N: 20934511). clock: UTC-4 (from the file header)

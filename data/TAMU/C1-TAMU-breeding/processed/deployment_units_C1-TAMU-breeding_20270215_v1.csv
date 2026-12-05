@@ -1,0 +1,9 @@
+unit_id,site_id,family_id,priming_treatment,replicate,gear_type,deploy_date,n_stocked,size_at_deploy_mm,size_method,retrieve_date,qc_flag,notes
+C1-TAMU-GULF-CCB-U001,GULF-CCB,C1-TAMU-F001,CTRL,1,bag_floating_cage,2027-07-05,500,6,screen,NA,1,MOCK DATA
+C1-TAMU-GULF-CCB-U002,GULF-CCB,C1-TAMU-F001,CTRL,2,bag_floating_cage,2027-07-05,500,6,screen,NA,1,MOCK DATA
+C1-TAMU-GULF-CCB-U003,GULF-CCB,C1-TAMU-F002,LOWSAL,1,bag_floating_cage,2027-07-05,500,6,screen,NA,1,MOCK DATA
+C1-TAMU-GULF-CCB-U004,GULF-CCB,C1-TAMU-F002,LOWSAL,2,bag_floating_cage,2027-07-05,500,6,screen,NA,1,MOCK DATA
+C1-TAMU-GULF-P02-U005,GULF-P02,C1-TAMU-F001,CTRL,1,bag_floating_cage,2027-07-05,500,6,screen,NA,1,MOCK DATA
+C1-TAMU-GULF-P02-U006,GULF-P02,C1-TAMU-F001,CTRL,2,bag_floating_cage,2027-07-05,500,6,screen,NA,1,MOCK DATA
+C1-TAMU-GULF-P02-U007,GULF-P02,C1-TAMU-F002,LOWSAL,1,bag_floating_cage,2027-07-05,500,6,screen,NA,1,MOCK DATA
+C1-TAMU-GULF-P02-U008,GULF-P02,C1-TAMU-F002,LOWSAL,2,bag_floating_cage,2027-07-05,500,6,screen,NA,1,MOCK DATA

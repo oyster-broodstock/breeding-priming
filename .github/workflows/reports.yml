@@ -1,0 +1,104 @@
+name: Experiment reports
+
+# When a pull request adds or changes uploads (or metadata/), rebuild the standard tables of the experiments it touches
+# (data/<NODE>/<EXP>/processed/), write their summary tables, figures and dated data report (pipeline/experiment_report.Rmd),
+# update metadata/ID_LOG.md, and commit all of it to the pull request, so the data manager reads the report while reviewing.
+#
+# Set up once: add a repository secret REPORTS_TOKEN (a fine-grained personal access token with
+# "Contents: read and write" on this repo). Commits pushed with it re-run the "Validate data" check;
+# commits pushed with the default token do not, which leaves the pull request waiting for that check.
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["data/**", "metadata/**"]
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: "Experiment ID(s), comma-separated. Empty = every experiment. Run this on a branch, not main."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reports-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+          token: ${{ secrets.REPORTS_TOKEN || github.token }}
+
+      - name: Skip if the last commit is this workflow's own
+        id: guard
+        run: |
+          if [ "$(git log -1 --pretty=%an)" = "github-actions[bot]" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Which experiments changed
+        id: exps
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+          INPUT: ${{ inputs.experiment }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            # experiments whose raw files changed; every experiment when metadata/ changed (the dictionary or a registry)
+            list=$(git diff --name-only "origin/$BASE...HEAD" -- 'data/*/*/raw/*' | awk -F/ 'NF>=4 {print $3}' | sort -u | paste -sd, -)
+            if git diff --name-only "origin/$BASE...HEAD" -- 'metadata/*' | grep -qv 'ID_LOG.md'; then list=""; all=true; fi
+            if [ -z "$list" ] && [ "${all:-}" != "true" ]; then echo "No uploads changed"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          else
+            list="$INPUT"
+          fi
+          echo "$list" | grep -Eq '^[A-Za-z0-9,-]*$' || { echo "Bad experiment list: $list"; exit 1; }
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+
+      - uses: r-lib/actions/setup-pandoc@v2
+        if: steps.guard.outputs.skip != 'true'
+
+      - uses: r-lib/actions/setup-r@v2
+        if: steps.guard.outputs.skip != 'true'
+        with:
+          use-public-rspm: true
+
+      - name: Install R packages
+        if: steps.guard.outputs.skip != 'true'
+        run: Rscript -e 'install.packages(c("rmarkdown", "readxl"))'
+
+      - name: Build and report
+        if: steps.guard.outputs.skip != 'true' && steps.exps.outputs.skip != 'true'
+        env:
+          EXPERIMENTS: ${{ steps.exps.outputs.list }}
+        run: |
+          Rscript -e 'rmarkdown::render("pipeline/experiment_report.Rmd", output_dir = "outputs/html", params = list(experiment = Sys.getenv("EXPERIMENTS")))'
+
+      - name: Update the ID log (metadata/ID_LOG.md)
+        if: steps.guard.outputs.skip != 'true' && steps.exps.outputs.skip != 'true'
+        run: Rscript -e 'rmarkdown::render("pipeline/id_log.Rmd", output_dir = "outputs/html")'
+
+      - name: Commit the outputs to this branch
+        if: steps.guard.outputs.skip != 'true' && steps.exps.outputs.skip != 'true'
+        env:
+          EXPERIMENTS: ${{ steps.exps.outputs.list }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/*/*/processed outputs/analysis outputs/data_reports metadata/ID_LOG.md
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Standard tables, reports and ID log: ${EXPERIMENTS:-all experiments}"
+          git push
+
+      - name: Upload the HTML report
+        if: always() && steps.guard.outputs.skip != 'true' && steps.exps.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: experiment-report
+          path: outputs/html/

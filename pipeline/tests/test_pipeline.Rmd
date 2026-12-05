@@ -1,0 +1,134 @@
+---
+title: "Pipeline tests"
+output:
+  html_document:
+    code_folding: hide
+---
+
+Checks that the logger reader, the build and the validator give the known answers. Run it after any change to `pipeline/`; the `Validate data` workflow runs it on every pull request. `fails` is the number of failed checks (the workflow fails when it is above 0).
+
+```bash
+Rscript -e 'e <- new.env(); rmarkdown::render("pipeline/tests/test_pipeline.Rmd", output_dir = "outputs/html", envir = e); quit(status = as.integer(e$fails > 0))'
+```
+
+The fixtures are made by `pipeline/tests/fixtures/make_fixtures.py`.
+
+```{r setup, include = FALSE, purl = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = TRUE, comment = "")
+root <- Sys.getenv("OYSTERCAP_ROOT", "")
+if (!nzchar(root)) {
+  root <- normalizePath(getwd())
+  while (!file.exists(file.path(root, "metadata", "data_dictionary.csv"))) {
+    if (dirname(root) == root) stop("Knit this file from inside the breeding-priming repo")
+    root <- dirname(root)
+  }
+}
+source_rmd <- function(path, envir = parent.frame()) {
+  lines <- readLines(path, warn = FALSE)
+  code <- character(); inside <- FALSE; keep <- FALSE
+  for (l in lines) {
+    if (!inside && grepl("^\\s*```+\\s*\\{r", l)) { inside <- TRUE; keep <- !grepl("purl\\s*=\\s*FALSE", l); next }
+    if (inside && grepl("^\\s*```+\\s*$", l)) { inside <- FALSE; next }
+    if (inside && keep) code <- c(code, l)
+  }
+  eval(parse(text = code, keep.source = FALSE), envir = envir)
+  invisible(path)
+}
+source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
+source_rmd(file.path(root, "pipeline", "loggers.Rmd"))
+source_rmd(file.path(root, "pipeline", "build.Rmd"))
+fails <- 0
+check <- function(what, ok) {
+  ok <- isTRUE(ok)
+  if (!ok) fails <<- fails + 1
+  cat(sprintf("%s  %s\n", if (ok) "PASS" else "FAIL", what))
+}
+fx <- file.path(root, "pipeline", "tests", "fixtures")
+```
+
+# Logger reader
+
+```{r loggers}
+r <- read_logger(file.path(fx, "loggers", "hoboconnect_PDT_degF.csv"), tz = "America/Los_Angeles")
+check("HOBOconnect: zone abbreviation in the header gives the clock", utc_z(min(r$time)) == "2027-07-19T16:00:00Z")
+check("HOBOconnect: degF converted to degC", abs(r$value[1] - 20) < 1e-6 && nrow(r) == 3)
+
+r <- read_logger(file.path(fx, "loggers", "semicolon_decimal_comma.csv"), clock = "UTC", tz = "America/New_York")
+check("Semicolons and decimal commas", all(c("temp_c", "sal_psu") %in% r$parameter) && abs(r$value[r$parameter == "temp_c"][2] - 21.7) < 1e-9)
+check("Battery column skipped", any(grepl("batt", attr(r, "info")$skipped, ignore.case = TRUE)) && !"skip" %in% r$parameter)
+check("logger_clock UTC used", utc_z(min(r$time)) == "2027-07-19T09:00:00Z")
+
+r <- read_logger(file.path(fx, "loggers", "excel_serial_feet.xlsx"), clock = "-04:00", tz = "America/New_York")
+check("Excel day numbers, separate date and time columns, offset clock", utc_z(min(r$time)) == "2027-07-19T13:00:00Z")
+check("Depth in feet converted to m", abs(r$value[r$parameter == "depth_m"][1] - 1) < 1e-4)
+check("ODO % sat and mg/L told apart", r$value[r$parameter == "do_pct_sat"][1] == 90 && r$value[r$parameter == "do_mg_l"][1] == 7)
+
+e <- tryCatch(read_logger(file.path(fx, "loggers", "not_a_logger.csv")), error = function(e) conditionMessage(e))
+check("A file that isn't a logger export is refused with a message", is.character(e) && grepl("column names", e))
+
+local <- read_logger(file.path(root, "data", "VIMS", "C1-VIMS-breeding", "raw", "env", "VIMS-HOBO03_20270721.csv"), tz = "America/New_York")
+check("HOBOware: GMT offset read from the header", grepl("UTC-4", attr(local, "info")$clock))
+
+q <- qartod(data.frame(sensor_id = "S", parameter = "temp_c", time = as.POSIXct("2027-01-01", tz = "UTC") + (1:20) * 600,
+                       value = c(20, 20.1, 20.2, 35, 20.3, 20.2, rep(20.4, 14))))
+check("Spike flagged on the spike only", q$qartod_flag[4] == 3 && q$qartod_flag[3] == 1 && q$qartod_flag[5] == 1)
+check("Flat line of 14 identical readings flagged", all(q$qartod_flag[7:20] == 3) && grepl("flat_line", q$qartod_tests_failed[10]))
+q <- qartod(data.frame(sensor_id = "S", parameter = "sal_psu", time = Sys.time(), value = c(55, 44, 20)), series_tests = FALSE)
+check("Range: 55 PSU fails (4), 44 suspect (3), 20 passes", identical(q$qartod_flag, c(4L, 3L, 1L)))
+```
+
+# Build of the mock data
+
+```{r build}
+dd <- read_dictionary(root); spec <- read_wb_spec(root)
+b <- build_experiment(root, "VIMS", "C1-VIMS-breeding", dd, spec)
+check("Mock VIMS builds without problems", nrow(b$problems) == 0)
+check("Every expected table", all(c("broodstock", "priming_events", "families", "ebv", "deployment_units", "field_survival", "measurements",
+                                    "sensor_deployments", "env_timeseries", "sensor_calibration", "samples", "disease_qpcr") %in% names(b$tables)))
+pe <- b$tables$priming_events
+check("Local date + time -> ISO with the node's offset (EDT in March after the DST change)", pe$start_datetime[1] == "2027-03-15T09:00:00-04:00")
+fs <- b$tables$field_survival
+check("months_post_spawn worked out from the spawn date", all(fs$months_post_spawn %in% c("3", "6")))
+m <- b$tables$measurements
+check("measurement_id made from unit, date and row order", m$measurement_id[1] == "C1-VIMS-ATL-YRK-U001-20271019-01" && !any(duplicated(m$measurement_id)))
+sd <- b$tables$sensor_deployments
+check("Logger readings outside the deployment window dropped", all(as.integer(sd$n_readings) > 0) && all(grepl("dropped", sd$notes)))
+ev <- b$tables$env_timeseries
+check("Readings by hand become env_timeseries rows", sum(ev$sensor_id == "VIMS-YSI01") == 12)
+check("HOBO spike flagged", any(ev$sensor_id == "VIMS-HOBO03" & ev$qartod_flag == "3" & grepl("spike", ev$qartod_tests_failed)))
+t <- b$tables$broodstock
+check("Broodstock node and cycle filled in from the folder", all(t$node == "VIMS") && all(t$cycle == "C1"))
+```
+
+# Validator on broken uploads
+
+A copy of the repo with the files in `fixtures/broken/` laid over `data/`. Each must give its message.
+
+```{r validator}
+tmp <- file.path(tempdir(), "bp_test"); unlink(tmp, recursive = TRUE); dir.create(tmp)
+for (d in c("metadata", "pipeline", "docs", "data")) file.copy(file.path(root, d), tmp, recursive = TRUE)
+broken <- list.files(file.path(fx, "broken"), recursive = TRUE)
+for (f in broken) { dir.create(dirname(file.path(tmp, "data", f)), recursive = TRUE, showWarnings = FALSE); file.copy(file.path(fx, "broken", f), file.path(tmp, "data", f), overwrite = TRUE) }
+system2(file.path(R.home("bin"), "Rscript"), c("-e", shQuote(sprintf("rmarkdown::render('%s', output_dir = '%s', quiet = TRUE)",
+        file.path(tmp, "pipeline", "validate.Rmd"), file.path(tmp, "outputs", "html")))), stdout = FALSE, stderr = FALSE,
+        env = paste0("OYSTERCAP_ROOT=", tmp))
+iss <- read_csv_text(file.path(tmp, "outputs", "html", "validation_issues.csv"), blank_as_na = FALSE)
+has <- function(file_part, msg_part, level = "ERROR") any(iss$level == level & grepl(file_part, iss$file, fixed = TRUE) & grepl(msg_part, iss$message, fixed = TRUE))
+check("Live count going up", has("field_C1-VIMS-breeding_20271019.xlsx::Counts", "More live oysters"))
+check("Value not in the list", has("::Counts", "Not in the list of allowed values (field_survival.count_method)"))
+check("Excel-mangled date, with the workbook's date format in the message", has("::Measurements", "Date must be YYYYMMDD"))
+check("Misspelt logger file", has("::Deployments", "is not in raw/env/"))
+check("Pair cross without a dam", has("::Families", "A pair cross needs dam_id and sire_id"))
+check("Unreadable clock time", has("::Priming", "clock time"))
+check("Photo in raw/", has("photo.jpg", "Put photos, PDFs"))
+check("Standard table in the wrong folder", has("breeding/samples_", "belongs in raw/lab/"))
+check("No errors outside the broken experiment", !any(iss$level == "ERROR" & !grepl("C1-VIMS-breeding", iss$file)))
+check("Unused logger file warned about", has("VIMS-HOBO03_20270721.csv", "not named in any", "WARNING"))
+unlink(tmp, recursive = TRUE)
+```
+
+# Result
+
+```{r result}
+cat(if (fails) sprintf("%d check(s) FAILED\n", fails) else "All checks passed\n")
+```

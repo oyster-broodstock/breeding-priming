@@ -1,0 +1,312 @@
+---
+title: "Logger files: reading exports and automatic quality checks"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: show
+params:
+  files: ""
+---
+
+Function library loaded by `build.Rmd`. It reads the files that logger and sonde programs export, whatever the brand, into one long table (time in UTC, parameter, value), and runs the automatic quality tests that fill `qartod_flag` in `env_timeseries`.
+
+**To check what the reader sees in a new logger's files before uploading**, knit this notebook with the `files` parameter set to a file or folder:
+
+```bash
+Rscript -e 'rmarkdown::render("pipeline/loggers.Rmd", output_dir = "outputs/html", params = list(files = "data/VIMS/C1-VIMS-breeding/raw/env"))'
+```
+
+```{r setup, include = FALSE, purl = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = TRUE, comment = "")
+root <- Sys.getenv("OYSTERCAP_ROOT", "")
+if (!nzchar(root)) {
+  root <- normalizePath(getwd())
+  while (!file.exists(file.path(root, "metadata", "data_dictionary.csv"))) {
+    if (dirname(root) == root) stop("Knit this file from inside the breeding-priming repo")
+    root <- dirname(root)
+  }
+}
+source_rmd <- function(path, envir = parent.frame()) {
+  lines <- readLines(path, warn = FALSE)
+  code <- character(); inside <- FALSE; keep <- FALSE
+  for (l in lines) {
+    if (!inside && grepl("^\\s*```+\\s*\\{r", l)) { inside <- TRUE; keep <- !grepl("purl\\s*=\\s*FALSE", l); next }
+    if (inside && grepl("^\\s*```+\\s*$", l)) { inside <- FALSE; next }
+    if (inside && keep) code <- c(code, l)
+  }
+  eval(parse(text = code, keep.source = FALSE), envir = envir)
+  invisible(path)
+}
+source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
+```
+
+# What the reader understands
+
+| | how |
+|---|---|
+| Programs | Onset HOBOware and HOBOconnect, YSI KOR (EXO), and any table with a date/time column and one column per parameter (Excel, CSV, tab- or semicolon-separated, decimal commas) |
+| Header lines | Title lines, serial numbers and settings above the column names are skipped: the header is the first line that has a date/time column and a parameter column |
+| Date and time | One date-time column, or a date column and a time column. ISO (`2027-07-19 14:00`), US (`07/19/2027 2:00:00 PM`, `07/19/27 14:00`) and Excel date numbers |
+| Clock | The logger's clock is read from the header when it says (`Date Time, GMT-04:00`, `Date-Time (EDT)`, `UTC`); otherwise the env workbook's `logger_clock` says (`local`, `UTC` or `-04:00`); otherwise the node's local time is assumed |
+| Parameters | Column names are matched to the dictionary's `env_parameter` codes (below); °F and feet are converted. Other columns (battery, conductivity, RFU, mV, event columns) are skipped and listed |
+
+```{r column-names}
+# Column name (lower case, ° -> deg, µ -> u) -> parameter. Order matters: the first match wins.
+PARAM_RULES <- list(
+  c("^(#|index|record|scan|site( name)?|sonde|serial|battery|cable|wiper|coupler|host|end of file|stopped|bad battery)\\b", "skip"),
+  c("fract", "skip"),
+  c("\\bmv\\b|rfu|cond|tds|spcond|nlf|resistivity|pressure|psi|kpa|vpos|orp", "skip"),
+  c("temp", "temp_c"),
+  c("(odo|\\bdo\\b|oxygen).*(%|sat)|^(odo|do) ?%|% ?sat", "do_pct_sat"),
+  c("(odo|\\bdo\\b|oxygen).*(mg/l|mg l|ppm)", "do_mg_l"),
+  c("^sal|salinity", "sal_psu"),
+  c("^ph\\b|^ph$|\\bph \\(", "ph_total"),
+  c("chl.*(ug/l|ug l)|chlorophyll.*ug", "chl_ug_l"),
+  c("turb", "turb_fnu"),
+  c("depth|water level", "depth_m"))
+DATETIME_RULE <- "date.?time|date-time|timestamp|datetime|^time ?stamp"
+DATE_RULE <- "^date\\b"
+TIME_RULE <- "^time\\b"
+TZ_ABBR <- c(UTC = 0, GMT = 0, Z = 0, PST = -8, PDT = -7, MST = -7, MDT = -6, CST = -6, CDT = -5, EST = -5, EDT = -4, AST = -4, ADT = -3)
+
+norm_name <- function(x) {
+  # work on ASCII, whatever the session's locale: non-ASCII bytes become "<c2><b0>" first
+  x <- iconv(enc2utf8(as.character(x)), "UTF-8", "ASCII", sub = "byte")
+  x <- gsub("<c2><b0>|<c2><ba>", "deg", x); x <- gsub("<c2><b5>|<ce><bc>", "u", x)
+  x <- tolower(trimws(gsub("<[0-9a-f]{2}>", "", x)))
+  gsub("\\s+", " ", x)
+}
+param_of <- function(name) {
+  n <- norm_name(name)
+  if (!nzchar(n) || is.na(n)) return("skip")
+  if (grepl(DATETIME_RULE, n)) return(".datetime")
+  if (grepl(DATE_RULE, n)) return(".date")
+  if (grepl(TIME_RULE, n)) return(".time")
+  for (r in PARAM_RULES) if (grepl(r[1], n, perl = TRUE)) return(r[2])
+  "skip"
+}
+# Clock offset (hours) written in a column name, or NA
+offset_in_name <- function(name) {
+  n <- toupper(name)
+  m <- regmatches(n, regexec("GMT ?([+-])([0-9]{1,2}):?([0-9]{2})?", n))[[1]]
+  if (length(m)) return((if (m[2] == "-") -1 else 1) * (as.numeric(m[3]) + (if (nzchar(m[4])) as.numeric(m[4]) / 60 else 0)))
+  m <- regmatches(n, regexec("UTC ?([+-])([0-9]{1,2}):?([0-9]{2})?", n))[[1]]
+  if (length(m)) return((if (m[2] == "-") -1 else 1) * (as.numeric(m[3]) + (if (nzchar(m[4])) as.numeric(m[4]) / 60 else 0)))
+  for (a in names(TZ_ABBR)) if (grepl(paste0("[(\\[ ,]", a, "[)\\] ]|[(\\[ ,]", a, "$"), n)) return(TZ_ABBR[[a]])
+  NA_real_
+}
+```
+
+# Reading one export
+
+```{r read}
+# Every line of a text export, or every row of a spreadsheet, as a character matrix
+read_grid <- function(path) {
+  if (grepl("(?i)\\.xlsx?$", path, perl = TRUE)) {
+    if (!requireNamespace("readxl", quietly = TRUE)) stop("Reading .xlsx needs the readxl package")
+    g <- suppressMessages(readxl::read_excel(path, sheet = 1, col_names = FALSE, col_types = "text"))
+    g <- as.matrix(g); g[is.na(g)] <- ""
+    return(list(grid = g, decimal = "."))
+  }
+  bytes <- readBin(path, "raw", file.info(path)$size)
+  if (length(bytes) >= 2 && ((bytes[1] == as.raw(0xFF) && bytes[2] == as.raw(0xFE)) || (bytes[1] == as.raw(0xFE) && bytes[2] == as.raw(0xFF)))) {
+    txt <- iconv(list(bytes), from = "UTF-16", to = "UTF-8")       # HOBOware can export UTF-16
+  } else {
+    if (length(bytes) >= 3 && all(bytes[1:3] == as.raw(c(0xEF, 0xBB, 0xBF)))) bytes <- bytes[-(1:3)]
+    txt <- rawToChar(bytes[bytes != as.raw(0)])
+    if (!validUTF8(txt)) txt <- iconv(txt, from = "latin1", to = "UTF-8")
+    Encoding(txt) <- "UTF-8"
+  }
+  lines <- strsplit(txt, "\r\n|\n|\r")[[1]]
+  lines <- lines[nzchar(trimws(lines))]
+  counts <- vapply(c(",", ";", "\t"), function(d) median(lengths(regmatches(lines, gregexpr(d, lines, fixed = TRUE)))), 0)
+  sep <- names(counts)[which.max(counts)]
+  rows <- lapply(lines, function(l) {
+    r <- utils::read.table(text = l, sep = sep, quote = "\"", colClasses = "character", header = FALSE, fill = TRUE,
+                           comment.char = "", na.strings = character(0), strip.white = TRUE, encoding = "UTF-8")
+    v <- unlist(r[1, ], use.names = FALSE); Encoding(v) <- "UTF-8"; v
+  })
+  w <- max(lengths(rows))
+  g <- do.call(rbind, lapply(rows, function(r) c(r, rep("", w - length(r)))))
+  list(grid = g, decimal = if (sep == ";") "," else ".")
+}
+
+# Parse clock times with the first format that reads (almost) all of them; Excel day numbers too
+parse_clock <- function(x) {
+  x <- trimws(x)
+  if (all(grepl("^[0-9]{5}(\\.[0-9]+)?$", x[nzchar(x)])))
+    return(as.POSIXct(round((as.numeric(x) - 25569) * 86400), origin = "1970-01-01", tz = "UTC"))
+  fmts <- c("%Y-%m-%dT%H:%M:%OS", "%Y-%m-%d %H:%M:%OS", "%Y-%m-%d %H:%M", "%Y/%m/%d %H:%M:%OS", "%Y/%m/%d %H:%M",
+            "%m/%d/%Y %I:%M:%OS %p", "%m/%d/%Y %I:%M %p", "%m/%d/%y %I:%M:%OS %p", "%m/%d/%y %I:%M %p",
+            "%m/%d/%Y %H:%M:%OS", "%m/%d/%Y %H:%M", "%m/%d/%y %H:%M:%OS", "%m/%d/%y %H:%M",
+            "%d.%m.%Y %H:%M:%OS", "%d.%m.%Y %H:%M")
+  x2 <- sub("Z$|[+-][0-9]{2}:?[0-9]{2}$", "", x)
+  best <- NULL; best_n <- -1
+  for (f in fmts) {
+    p <- as.POSIXct(x2, format = f, tz = "UTC")
+    yr <- as.integer(format(p, "%Y"))
+    p[!is.na(yr) & (yr < 1990 | yr > 2100)] <- NA          # "07/18/27" read with %Y is the year 27
+    n <- sum(!is.na(p))
+    if (n > best_n) { best <- p; best_n <- n }
+    if (n == length(x2)) break
+  }
+  best
+}
+
+# Read a logger export.
+#   clock: "local", "UTC", an offset like "-04:00", or NA (read from the file, else local)
+#   tz:    the node's time zone, used when the clock is local
+# Returns a data.frame(time = POSIXct UTC, parameter, value) with attribute "info" (format, clock, skipped columns)
+read_logger <- function(path, clock = NA, tz = "UTC") {
+  g <- read_grid(path); grid <- g$grid
+  hdr <- NA
+  for (i in seq_len(min(nrow(grid), 60))) {
+    kinds <- vapply(grid[i, ], param_of, "")
+    if (any(kinds %in% c(".datetime", ".date")) && any(!startsWith(kinds, ".") & kinds != "skip")) { hdr <- i; break }
+  }
+  if (is.na(hdr)) stop("Could not find the column names: no line has both a date/time column and a recognised parameter ",
+                       "(temperature, salinity, DO, pH, chlorophyll, turbidity or depth)")
+  names_ <- grid[hdr, ]
+  kinds <- vapply(names_, param_of, "")
+  body <- grid[-seq_len(hdr), , drop = FALSE]
+  body <- body[apply(body, 1, function(r) any(nzchar(r))), , drop = FALSE]
+  # HOBOware puts the units line under the header sometimes; drop lines whose date/time cell is not a date
+  if (any(kinds == ".datetime")) {
+    dt_col <- which(kinds == ".datetime")[1]
+    stamp <- body[, dt_col]
+  } else {
+    dcol <- which(kinds == ".date")[1]; tcol <- which(kinds == ".time")[1]
+    stamp <- if (!is.na(tcol)) paste(typed_date(body[, dcol]), typed_time(body[, tcol])) else typed_date(body[, dcol])
+    dt_col <- dcol
+  }
+  naive <- parse_clock(stamp)
+  keep <- !is.na(naive)
+  if (!any(keep)) stop("Could not read the date/time column '", names_[dt_col], "' (first value: ", stamp[1], ")")
+  body <- body[keep, , drop = FALSE]; naive <- naive[keep]
+
+  # The logger's clock
+  off <- offset_in_name(names_[dt_col])
+  how <- NULL
+  clk <- if (is.na(clock)) "" else trimws(as.character(clock))
+  if (nzchar(clk) && clk != "NA") {
+    if (toupper(clk) %in% c("UTC", "GMT", "Z")) { off <- 0; how <- "UTC (env workbook)" }
+    else if (tolower(clk) == "local") { off <- NA; how <- paste0("local, ", tz, " (env workbook)") }
+    else if (grepl("^[+-][0-9]{1,2}(:?[0-9]{2})?$", clk)) {
+      s <- if (startsWith(clk, "-")) -1 else 1
+      hm <- strsplit(sub("^[+-]", "", clk), ":")[[1]]
+      off <- s * (as.numeric(substr(hm[1], 1, 2)) + if (length(hm) > 1) as.numeric(hm[2]) / 60 else 0)
+      how <- paste0("UTC", clk, " (env workbook)")
+    } else stop("logger_clock must be local, UTC or an offset like -04:00 (it is '", clk, "')")
+  }
+  if (is.null(how)) how <- if (!is.na(off)) sprintf("UTC%+g (from the file header)", off) else paste0("local, ", tz, " (assumed)")
+  time <- if (!is.na(off)) naive - off * 3600 else as.POSIXct(format(naive, "%Y-%m-%d %H:%M:%S"), tz = tz)
+  attr(time, "tzone") <- "UTC"
+
+  params <- which(!startsWith(kinds, ".") & kinds != "skip")
+  out <- list()
+  for (j in params) {
+    v <- body[, j]
+    if (g$decimal == ",") v <- gsub(",", ".", v, fixed = TRUE)
+    val <- suppressWarnings(as.numeric(v))
+    p <- kinds[j]; n <- norm_name(names_[j])
+    if (p == "temp_c" && grepl("degf|\\(f\\)|, ?f\\b|\\bf$|fahrenheit", n)) val <- (val - 32) * 5 / 9
+    if (p == "depth_m" && grepl("\\bft\\b|feet|\\(ft\\)", n)) val <- val * 0.3048
+    if (p %in% vapply(out, function(o) o$parameter[1], "")) next   # keep the first column of a parameter
+    out[[length(out) + 1]] <- data.frame(time = time, parameter = p, value = val, stringsAsFactors = FALSE)
+  }
+  res <- do.call(rbind, out)
+  skipped <- names_[kinds == "skip" & nzchar(names_)]
+  attr(res, "info") <- list(header_line = hdr, clock = how, parameters = unique(res$parameter),
+                            skipped = skipped, n_rows = nrow(body),
+                            format = if (any(grepl("plot title|lgr s/n", norm_name(c(grid[1, ], names_))))) "Onset HOBOware"
+                                     else if (any(grepl("kor", norm_name(grid[1, ])))) "YSI KOR"
+                                     else if (any(grepl("date-time \\(", norm_name(names_)))) "Onset HOBOconnect" else "table")
+  res
+}
+```
+
+# Automatic quality tests
+
+Following the QARTOD conventions (flag 1 pass, 3 suspect, 4 fail, 9 missing), each reading gets the worst flag of these tests, and the names of the tests it failed go in `qartod_tests_failed`:
+
+| Test | Flag | Rule |
+|---|---|---|
+| `range` | 4 | Outside what the sensor can measure (`GROSS_RANGE`) |
+| `range` | 3 | Outside what is plausible for these sites (`SUSPECT_RANGE`) |
+| `spike` | 3 | Differs from the mean of the readings either side by more than `SPIKE` |
+| `flat_line` | 3 | The same value `FLAT_N` or more times in a row (logger readings only) |
+| | 9 | No value |
+
+Readings by hand (the Handheld tab) get the range test only. The limits are deliberately loose; change them here, through a reviewed pull request.
+
+```{r qartod}
+GROSS_RANGE   <- list(temp_c = c(-5, 45), sal_psu = c(0, 50), do_mg_l = c(0, 30), do_pct_sat = c(0, 300),
+                      ph_total = c(5, 10), chl_ug_l = c(0, 500), turb_fnu = c(0, 4000), depth_m = c(-1, 100))
+SUSPECT_RANGE <- list(temp_c = c(-2, 38), sal_psu = c(0, 42), do_mg_l = c(0, 15), do_pct_sat = c(0, 200),
+                      ph_total = c(6.5, 9), chl_ug_l = c(0, 200), turb_fnu = c(0, 1000), depth_m = c(0, 50))
+SPIKE         <- list(temp_c = 2, sal_psu = 3, do_mg_l = 3, do_pct_sat = 30, ph_total = 0.3, chl_ug_l = 20,
+                      turb_fnu = 50, depth_m = 0.5)
+FLAT_N <- 12
+FLAT_PARAMS <- c("temp_c", "sal_psu", "do_mg_l", "do_pct_sat", "ph_total")
+
+# df: sensor_id, parameter, time (POSIXct), value. Returns qartod_flag and qartod_tests_failed, in df's row order.
+qartod <- function(df, series_tests = TRUE) {
+  flag <- rep(1L, nrow(df)); tests <- rep("", nrow(df))
+  hit <- function(i, f, t) {
+    flag[i] <<- pmax(flag[i], f)
+    tests[i] <<- ifelse(nzchar(tests[i]), ifelse(grepl(t, tests[i], fixed = TRUE), tests[i], paste(tests[i], t, sep = ";")), t)
+  }
+  miss <- is.na(df$value); flag[miss] <- 9L
+  for (p in unique(df$parameter)) {
+    i <- which(df$parameter == p & !miss)
+    if (!is.null(GROSS_RANGE[[p]])) {
+      g <- GROSS_RANGE[[p]]; s <- SUSPECT_RANGE[[p]]; v <- df$value[i]
+      hit(i[v < g[1] | v > g[2]], 4L, "range")
+      hit(i[(v < s[1] | v > s[2]) & v >= g[1] & v <= g[2]], 3L, "range")
+    }
+  }
+  if (series_tests) {
+    key <- paste(df$sensor_id, df$parameter)
+    for (k in unique(key[!miss])) {
+      i <- which(key == k & !miss); i <- i[order(df$time[i])]
+      p <- df$parameter[i[1]]; v <- df$value[i]; n <- length(v)
+      if (n >= 3 && !is.null(SPIKE[[p]])) {
+        mid <- 2:(n - 1)
+        dev <- c(0, abs(v[mid] - (v[mid - 1] + v[mid + 1]) / 2), 0)
+        # a spike also pulls its neighbours' averages; flag only the reading that stands out most
+        sp <- dev > SPIKE[[p]] & dev >= c(0, head(dev, -1)) & dev >= c(tail(dev, -1), 0)
+        hit(i[sp], 3L, "spike")
+      }
+      if (n >= FLAT_N && p %in% FLAT_PARAMS) {
+        r <- rle(v); ends <- cumsum(r$lengths); starts <- ends - r$lengths + 1
+        for (j in which(r$lengths >= FLAT_N)) hit(i[starts[j]:ends[j]], 3L, "flat_line")
+      }
+    }
+  }
+  data.frame(qartod_flag = flag, qartod_tests_failed = ifelse(nzchar(tests), tests, "NA"), stringsAsFactors = FALSE)
+}
+```
+
+# Try it
+
+```{r try, purl = FALSE}
+f <- params$files
+if (nzchar(f)) {
+  f <- if (dir.exists(file.path(root, f)) || dir.exists(f)) {
+    d <- if (dir.exists(f)) f else file.path(root, f)
+    list.files(d, pattern = LOGGER_EXT, full.names = TRUE)
+  } else if (file.exists(f)) f else file.path(root, f)
+  f <- f[!grepl("^(breeding|field|env|challenge|lab)_", basename(f))]
+  for (p in f) {
+    cat("\n==", basename(p), "\n")
+    r <- tryCatch(read_logger(p, tz = "America/New_York"), error = function(e) { cat("ERROR:", conditionMessage(e), "\n"); NULL })
+    if (is.null(r)) next
+    info <- attr(r, "info")
+    cat("format:", info$format, "| header on line", info$header_line, "| clock:", info$clock, "\n")
+    cat("parameters:", paste(info$parameters, collapse = ", "), "| skipped:", paste(info$skipped, collapse = ", "), "\n")
+    cat("readings:", info$n_rows, "from", utc_z(min(r$time)), "to", utc_z(max(r$time)), "\n")
+    print(head(r))
+  }
+} else cat("Set the files parameter to a logger export or a folder of them.\n")
+```

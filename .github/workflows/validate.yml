@@ -1,0 +1,96 @@
+name: Validate data
+
+# Checks every upload against the data dictionary and the upload rules, and posts the result as a comment on
+# the pull request (a new comment for every push, with the older ones collapsed), so uploaders see each problem in the conversation.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write   # to post the result comment and collapse the older ones
+
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history, needed for the raw-file immutability check and to see what the pull request changed
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Install rmarkdown and readxl
+        run: Rscript -e 'install.packages(c("rmarkdown", "readxl"))'
+
+      - name: Pipeline tests (logger reader, build, validator)
+        id: tests
+        run: |
+          Rscript -e "e <- new.env(); rmarkdown::render('pipeline/tests/test_pipeline.Rmd', output_dir = 'outputs/html', envir = e); quit(status = as.integer(e\$fails > 0))"
+
+      - name: Run validator
+        id: validator
+        if: always()
+        env:
+          # A maintainer can add the 'raw-change-approved' label to a PR to allow an exceptional change to already-committed raw files
+          ALLOW_RAW_CHANGES: ${{ contains(github.event.pull_request.labels.*.name, 'raw-change-approved') }}
+          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          Rscript -e 'e <- new.env(); rmarkdown::render("pipeline/validate.Rmd", output_dir = "outputs/html", envir = e, params = list(base = Sys.getenv("BASE_REF"))); quit(status = as.integer(e$n_err > 0))'
+
+      - name: Post the result on the pull request
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        env:
+          TESTS: ${{ steps.tests.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- oystercap-validation -->';
+            let body;
+            try {
+              body = fs.readFileSync('outputs/html/validation_comment.md', 'utf8');
+            } catch (e) {
+              body = `${marker}\n## ❌ Data check could not run\n\nThe check stopped before it could list problems. ` +
+                     `Post the link to this pull request in Slack for the data manager. Details: [this run](${process.env.RUN_URL}).`;
+            }
+            if (process.env.TESTS === 'failure') {
+              body = body.replace(marker, `${marker}\n> **Note for the data manager:** the pipeline tests failed on this run ` +
+                                  `(a problem in the code, not in your data). See [this run](${process.env.RUN_URL}).\n`);
+            }
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+            const older = comments.filter(c => c.user.type === 'Bot' && c.body.includes(marker));
+            await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            for (const c of older) {
+              try {
+                await github.graphql(`mutation($id: ID!) { minimizeComment(input: {subjectId: $id, classifier: OUTDATED}) { minimizedComment { isMinimized } } }`,
+                                     { id: c.node_id });
+              } catch (e) {
+                const note = `> **Outdated:** a newer data check is further down this conversation.\n\n`;
+                if (!c.body.includes('**Outdated:**')) await github.rest.issues.updateComment({ owner, repo, comment_id: c.id, body: note + c.body });
+              }
+            }
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-report
+          path: outputs/html/

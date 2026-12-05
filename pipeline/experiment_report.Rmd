@@ -1,0 +1,379 @@
+---
+title: "Experiment report"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: hide
+params:
+  experiment: ""
+  date: ""
+---
+
+For each experiment, this notebook rebuilds its standard tables (`build.Rmd`), runs the validator, and writes:
+
+| Where | What |
+|---|---|
+| `data/<NODE>/<EXP>/processed/` | the standard tables (rebuilt from the uploads) |
+| `outputs/analysis/<NODE>/<EXP>/tables/` | summaries: broodstock, families, EBVs, survival by unit, family and treatment, growth, environment, calibrations, challenges, disease |
+| `outputs/analysis/<NODE>/<EXP>/figures/` | field survival and growth by family, environmental time series (flagged readings marked), challenge survival |
+| `outputs/data_reports/<NODE>/<EXP>/data_report_<EXP>_<YYYYMMDD>.md` | a readable summary of all of it, with the validation result; its figures are copied into `..._files/` so an old report keeps showing the data as they were that day. `README.md` there lists the reports, newest first |
+
+The analysis folder is replaced on every run; data reports are kept, one per date.
+
+```bash
+Rscript -e 'rmarkdown::render("pipeline/experiment_report.Rmd", output_dir = "outputs/html", params = list(experiment = "C1-VIMS-breeding"))'
+Rscript -e 'rmarkdown::render("pipeline/experiment_report.Rmd", output_dir = "outputs/html")'      # every experiment
+```
+
+On a pull request that changes uploads, the `Experiment reports` workflow runs this for the experiments it touches and commits the results to the pull request.
+
+```{r setup, include = FALSE, purl = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = TRUE, comment = "")
+root <- Sys.getenv("OYSTERCAP_ROOT", "")
+if (!nzchar(root)) {
+  root <- normalizePath(getwd())
+  while (!file.exists(file.path(root, "metadata", "data_dictionary.csv"))) {
+    if (dirname(root) == root) stop("Knit this file from inside the breeding-priming repo")
+    root <- dirname(root)
+  }
+}
+source_rmd <- function(path, envir = parent.frame()) {
+  lines <- readLines(path, warn = FALSE)
+  code <- character(); inside <- FALSE; keep <- FALSE
+  for (l in lines) {
+    if (!inside && grepl("^\\s*```+\\s*\\{r", l)) { inside <- TRUE; keep <- !grepl("purl\\s*=\\s*FALSE", l); next }
+    if (inside && grepl("^\\s*```+\\s*$", l)) { inside <- FALSE; next }
+    if (inside && keep) code <- c(code, l)
+  }
+  eval(parse(text = code, keep.source = FALSE), envir = envir)
+  invisible(path)
+}
+source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
+source_rmd(file.path(root, "pipeline", "loggers.Rmd"))
+source_rmd(file.path(root, "pipeline", "build.Rmd"))
+```
+
+# Helpers
+
+```{r helpers}
+REPORT_VERSION <- "bp-report v1.0.0"
+num <- function(x) suppressWarnings(as.numeric(ifelse(x %in% c("NA", ""), NA, x)))
+md_table <- function(df, max_rows = 40) {
+  if (is.null(df) || !nrow(df)) return("_None._")
+  more <- nrow(df) - max_rows
+  out <- knitr::kable(head(df, max_rows), format = "pipe", row.names = FALSE)
+  c(out, if (more > 0) c("", sprintf("_... and %d more rows: see the table file._", more)))
+}
+PAL <- c("#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e", "#e6ab02", "#a6761d", "#666666")
+col_for <- function(x) { lv <- sort(unique(x)); setNames(PAL[(seq_along(lv) - 1) %% length(PAL) + 1], lv) }
+se <- function(x) { x <- x[!is.na(x)]; if (length(x) > 1) sd(x) / sqrt(length(x)) else NA }
+save_png <- function(path, width = 1600, height = 1000, expr) {
+  png(path, width = width, height = height, res = 160); on.exit(dev.off())
+  force(expr)
+}
+```
+
+# Summaries and figures for one experiment
+
+`summarise_experiment()` takes the built tables and writes every table and figure; it returns the pieces the report needs.
+
+```{r summarise}
+summarise_experiment <- function(tb, exp, tab_dir, fig_dir) {
+  out <- list(tables = list(), figures = character())
+  put <- function(name, df) { if (!is.null(df) && nrow(df)) { write_csv_std(df, file.path(tab_dir, paste0(name, "_", exp, ".csv"))); out$tables[[name]] <<- df } }
+  fig <- function(name) { f <- file.path(fig_dir, paste0(name, "_", exp, ".png")); out$figures <<- c(out$figures, f); f }
+
+  # --- broodstock, families, EBVs
+  b <- tb$broodstock
+  if (!is.null(b)) {
+    put("broodstock_summary", aggregate(cbind(n = 1, spawned = b$fate == "spawned") ~ priming_treatment + sex, data = b, FUN = sum))
+  }
+  f <- tb$families; u <- tb$deployment_units
+  if (!is.null(f)) {
+    np <- ifelse(f$cross_type == "pair", 2, lengths(strsplit(f$parent_ids, ";")))
+    fam <- data.frame(family_id = f$family_id, cross_type = f$cross_type, priming_treatment = f$priming_treatment,
+                      spawn_date = f$spawn_date, n_parents = np, n_eyed_larvae_set = f$n_eyed_larvae_set)
+    if (!is.null(u)) {
+      fam$n_units <- vapply(fam$family_id, function(k) sum(u$family_id == k), 0L)
+      fam$n_stocked <- vapply(fam$family_id, function(k) sum(num(u$n_stocked[u$family_id == k])), 0)
+    }
+    put("families", fam)
+  }
+  e <- tb$ebv
+  if (!is.null(e)) {
+    e$value <- num(e$ebv)
+    trt <- if (!is.null(b)) b$priming_treatment[match(e$subject_id, b$broodstock_id)] else NA
+    trt <- ifelse(is.na(trt) & !is.null(f), f$priming_treatment[match(e$subject_id, f$family_id)], trt)
+    e$priming_treatment <- ifelse(is.na(trt), "unknown", trt)
+    a <- aggregate(value ~ trait + ebv_unit + subject_type + priming_treatment, data = e, FUN = function(x) c(n = length(x), mean = mean(x), sd = sd(x)))
+    a <- do.call(data.frame, a); names(a) <- sub("^value\\.", "ebv_", names(a))
+    a$ebv_mean <- round(a$ebv_mean, 3); a$ebv_sd <- round(a$ebv_sd, 3)
+    put("ebv_summary", a)
+  }
+
+  # --- field survival
+  s <- tb$field_survival
+  if (!is.null(s) && !is.null(u)) {
+    s <- s[order(s$unit_id, s$obs_date), ]
+    s$n_stocked <- num(u$n_stocked[match(s$unit_id, u$unit_id)])
+    s$cum_removed <- ave(num(s$n_removed), s$unit_id, FUN = function(x) cumsum(ifelse(is.na(x), 0, x)))
+    s$prop_surviving <- round(num(s$n_live) / (s$n_stocked - s$cum_removed), 3)
+    s$site_id <- u$site_id[match(s$unit_id, u$unit_id)]; s$family_id <- u$family_id[match(s$unit_id, u$unit_id)]
+    s$priming_treatment <- u$priming_treatment[match(s$unit_id, u$unit_id)]
+    s$months <- num(s$months_post_spawn)
+    ok <- !s$qc_flag %in% c("4", "9")
+    put("survival_by_unit", s[, c("unit_id", "site_id", "family_id", "priming_treatment", "obs_date", "months_post_spawn", "n_live", "n_dead", "n_removed", "n_stocked", "prop_surviving", "qc_flag")])
+    sf <- aggregate(prop_surviving ~ site_id + family_id + priming_treatment + months, data = s[ok, ],
+                    FUN = function(x) c(n_units = length(x), mean = mean(x), se = se(x)))
+    sf <- do.call(data.frame, sf); names(sf) <- c("site_id", "family_id", "priming_treatment", "months_post_spawn", "n_units", "mean_prop_surviving", "se")
+    sf$mean_prop_surviving <- round(sf$mean_prop_surviving, 3); sf$se <- round(sf$se, 3)
+    put("survival_by_family", sf[order(sf$site_id, sf$months_post_spawn, sf$family_id), ])
+    st <- aggregate(prop_surviving ~ site_id + priming_treatment + months, data = s[ok, ], FUN = function(x) c(n_units = length(x), mean = mean(x), se = se(x)))
+    st <- do.call(data.frame, st); names(st) <- c("site_id", "priming_treatment", "months_post_spawn", "n_units", "mean_prop_surviving", "se")
+    st$mean_prop_surviving <- round(st$mean_prop_surviving, 3); st$se <- round(st$se, 3)
+    put("survival_by_treatment", st[order(st$site_id, st$months_post_spawn, st$priming_treatment), ])
+    # units without a count on the site's latest field day
+    last <- tapply(s$obs_date, s$site_id, max)
+    miss <- u[!paste(u$unit_id, last[u$site_id]) %in% paste(s$unit_id, s$obs_date) & is_na_str(u$retrieve_date), c("unit_id", "site_id", "family_id")]
+    if (nrow(miss)) { miss$latest_count_at_site <- last[miss$site_id]; put("units_missing_latest_count", miss) }
+    # figure: mean survival by family over months, one panel per site, colour = priming treatment
+    # each family's line starts at 1.0 when its units were deployed
+    sp <- if (!is.null(f)) f$spawn_date[match(u$family_id, f$family_id)] else NA
+    dmon <- as.numeric(as.Date(u$deploy_date, optional = TRUE) - as.Date(sp, optional = TRUE)) / 30.4375
+    deploy_months <- as.list(tapply(dmon, paste(u$site_id, u$family_id), mean, na.rm = TRUE))
+    sites <- sort(unique(sf$site_id)); cols <- col_for(sf$priming_treatment)
+    save_png(fig("survival_by_family"), width = 900 * max(1, length(sites)), height = 900, {
+      par(mfrow = c(1, length(sites)), mar = c(4.5, 4.5, 3, 1))
+      for (si in sites) {
+        d <- sf[sf$site_id == si, ]
+        plot(NA, xlim = c(0, max(d$months_post_spawn, na.rm = TRUE)), ylim = c(0, 1), xlab = "Months after spawning", ylab = "Proportion surviving", main = si)
+        for (k in unique(d$family_id)) {
+          dk <- d[d$family_id == k, ]; dk <- rbind(dk[0, ], dk)[order(dk$months_post_spawn), ]
+          x0 <- deploy_months[[paste(si, k)]] %||% NA
+          x <- c(if (!is.na(x0)) x0, dk$months_post_spawn); y <- c(if (!is.na(x0)) 1, dk$mean_prop_surviving)
+          lines(x, y, col = cols[dk$priming_treatment[1]], lwd = 2); points(dk$months_post_spawn, dk$mean_prop_surviving, pch = 19, col = cols[dk$priming_treatment[1]])
+        }
+        legend("bottomleft", legend = names(cols), col = cols, lwd = 2, bty = "n", title = "Priming")
+      }
+    })
+  }
+
+  # --- growth
+  m <- tb$measurements
+  if (!is.null(m)) {
+    m$length <- num(m$shell_length_mm)
+    unit_of <- ifelse(m$unit_id != "NA", m$unit_id, NA)
+    m$family_id <- if (!is.null(u)) u$family_id[match(unit_of, u$unit_id)] else NA
+    if (!is.null(tb$animals)) m$family_id <- ifelse(is.na(m$family_id), tb$animals$family_id[match(m$animal_id, tb$animals$animal_id)], m$family_id)
+    m$site_id <- if (!is.null(u)) u$site_id[match(unit_of, u$unit_id)] else NA
+    m$priming_treatment <- if (!is.null(f)) f$priming_treatment[match(m$family_id, f$family_id)] else NA
+    m$site_id[is.na(m$site_id)] <- "lab/tagged"
+    ok <- !is.na(m$length) & !m$qc_flag %in% c("4", "9") & !is.na(m$family_id)
+    if (any(ok)) {
+      g <- aggregate(length ~ site_id + family_id + priming_treatment + obs_date, data = m[ok, ], FUN = function(x) c(n = length(x), mean = mean(x), se = se(x)))
+      g <- do.call(data.frame, g); names(g) <- c("site_id", "family_id", "priming_treatment", "obs_date", "n", "mean_shell_length_mm", "se")
+      g$mean_shell_length_mm <- round(g$mean_shell_length_mm, 1); g$se <- round(g$se, 2)
+      put("growth_by_family", g[order(g$site_id, g$obs_date, g$family_id), ])
+      cols <- col_for(g$priming_treatment)
+      save_png(fig("growth_by_family"), width = 1400, height = 900, {
+        par(mar = c(6, 4.5, 2, 1))
+        fam_lab <- paste(g$site_id, g$family_id, g$obs_date, sep = "\n")
+        o <- order(g$site_id, g$obs_date, g$priming_treatment, g$family_id)
+        x <- barplot(g$mean_shell_length_mm[o], col = cols[g$priming_treatment[o]], ylim = c(0, max(g$mean_shell_length_mm + 2 * ifelse(is.na(g$se), 0, g$se)) * 1.1),
+                     ylab = "Mean shell length (mm)", names.arg = sub("^C[0-9]+-[A-Z]+-", "", g$family_id[o]), las = 2, cex.names = 0.7)
+        arrows(x, g$mean_shell_length_mm[o] - g$se[o], x, g$mean_shell_length_mm[o] + g$se[o], angle = 90, code = 3, length = 0.03)
+        legend("topleft", legend = names(cols), fill = cols, bty = "n", title = "Priming")
+        mtext(paste(unique(paste(g$site_id, g$obs_date)), collapse = " | "), side = 3, line = 0.5, cex = 0.8)
+      })
+    }
+  }
+
+  # --- environment
+  ev <- tb$env_timeseries
+  if (!is.null(ev)) {
+    ev$v <- num(ev$value); ev$t <- parse_iso(ev$datetime_utc); ev$flagged <- ev$qartod_flag %in% c("3", "4")
+    key <- paste(ev$site_id, ev$sensor_id, ev$parameter)
+    es <- do.call(rbind, lapply(split(ev, key), function(d) data.frame(site_id = d$site_id[1], sensor_id = d$sensor_id[1], parameter = d$parameter[1],
+             n = nrow(d), first_utc = utc_z(min(d$t)), last_utc = utc_z(max(d$t)), mean = round(mean(d$v[!d$flagged], na.rm = TRUE), 2),
+             min = round(min(d$v[!d$flagged], na.rm = TRUE), 2), max = round(max(d$v[!d$flagged], na.rm = TRUE), 2),
+             pct_flagged = round(100 * mean(d$flagged), 1))))
+    put("env_summary", es[order(es$parameter, es$site_id, es$sensor_id), ])
+    params_ <- intersect(c("temp_c", "sal_psu", "do_mg_l", "ph_total", "do_pct_sat", "chl_ug_l", "turb_fnu", "depth_m"), unique(ev$parameter))
+    params_ <- params_[vapply(params_, function(p) diff(range(ev$v[ev$parameter == p & !ev$flagged], na.rm = TRUE)) > 0, TRUE)]   # constant series (a fixed depth) add nothing
+    sites <- sort(unique(ev$site_id)); cols <- col_for(ev$site_id)
+    save_png(fig("environment"), width = 1600, height = 380 * length(params_) + 200, {
+      par(mfrow = c(length(params_), 1), mar = c(2.5, 4.5, 1.5, 1), oma = c(2, 0, 2, 0))
+      for (p in params_) {
+        d <- ev[ev$parameter == p, ]
+        good <- d[!d$flagged & !is.na(d$v), ]
+        plot(NA, xlim = range(ev$t), ylim = range(good$v, na.rm = TRUE), xaxt = "n", ylab = p, xlab = "")
+        axis.POSIXct(1, x = ev$t)
+        for (si in sites) {
+          dd_ <- good[good$site_id == si, ]; dd_ <- dd_[order(dd_$sensor_id, dd_$t), ]
+          for (sn in unique(dd_$sensor_id)) {
+            z <- dd_[dd_$sensor_id == sn, ]
+            sens_type <- if (!is.null(reg_sensors)) reg_sensors$sensor_type[match(sn, reg_sensors$sensor_id)] else NA
+            if (identical(sens_type, "handheld")) points(z$t, z$v, pch = 17, col = cols[si], cex = 1.2) else lines(z$t, z$v, col = cols[si])
+          }
+        }
+        fl <- d[d$flagged & !is.na(d$v), ]
+        if (nrow(fl)) points(fl$t, pmin(pmax(fl$v, par("usr")[3]), par("usr")[4]), pch = 4, col = "red", cex = 1.3, lwd = 2)
+      }
+      mtext("Time (UTC). Lines: loggers; triangles: readings by hand; red x: flagged readings (drawn at the edge when off scale)", side = 1, outer = TRUE, line = 0.5, cex = 0.8)
+      par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE); plot(0, 0, type = "n", bty = "n", xaxt = "n", yaxt = "n")
+      legend("top", legend = sites, col = cols, lwd = 2, horiz = TRUE, bty = "n", xpd = TRUE)
+    })
+  }
+  if (!is.null(tb$sensor_deployments)) put("sensor_deployments", tb$sensor_deployments[, setdiff(names(tb$sensor_deployments), c(".file", ".row", ".group"))])
+  cal <- tb$sensor_calibration
+  if (!is.null(cal)) {
+    cal$difference <- round(num(cal$sensor_reading) - num(cal$standard_value), 3)
+    put("calibration", cal[, c("sensor_id", "cal_date", "phase", "parameter", "standard_value", "sensor_reading", "difference", "pass")])
+  }
+
+  # --- challenges
+  cc <- tb$challenge_checks; ct <- tb$challenge_trials
+  if (!is.null(cc) && !is.null(ct)) {
+    cc$t <- parse_iso(cc$check_datetime); cc$start <- parse_iso(ct$start_datetime[match(cc$challenge_id, ct$challenge_id)])
+    cc$day <- as.numeric(difftime(cc$t, cc$start, units = "days"))
+    key <- paste(cc$challenge_id, cc$tank_id, cc$family_id)
+    cc <- cc[order(key, cc$t), ]; key <- paste(cc$challenge_id, cc$tank_id, cc$family_id)
+    cc$n0 <- ave(num(cc$n_at_risk), key, FUN = function(x) x[1])
+    cc$cum_dead <- ave(num(cc$n_dead_new), key, FUN = cumsum)
+    cc$prop_surviving <- round(1 - cc$cum_dead / cc$n0, 3)
+    fin <- do.call(rbind, lapply(split(cc, key), function(d) data.frame(challenge_id = d$challenge_id[1], tank_id = d$tank_id[1], family_id = d$family_id[1],
+                   priming_treatment = d$priming_treatment[1], n_start = d$n0[1], dead = sum(num(d$n_dead_new)), last_check_day = round(max(d$day), 1),
+                   final_prop_surviving = tail(d$prop_surviving, 1))))
+    put("challenge_survival", fin[order(fin$challenge_id, fin$family_id, fin$tank_id), ])
+    for (ch in unique(cc$challenge_id)) {
+      d <- cc[cc$challenge_id == ch, ]; cols <- col_for(d$priming_treatment)
+      save_png(fig(paste0("challenge_", ch)), width = 1300, height = 900, {
+        par(mar = c(4.5, 4.5, 3, 1))
+        plot(NA, xlim = c(0, max(d$day)), ylim = c(0, 1), xlab = "Days since the challenge started", ylab = "Proportion surviving",
+             main = paste0(ch, ": ", ct$challenge_type[match(ch, ct$challenge_id)]))
+        for (k in unique(paste(d$tank_id, d$family_id))) {
+          z <- d[paste(d$tank_id, d$family_id) == k, ]
+          lines(c(0, z$day), c(1, z$prop_surviving), type = "s", col = cols[z$priming_treatment[1]], lwd = 2)
+        }
+        legend("bottomleft", legend = names(cols), col = cols, lwd = 2, bty = "n", title = "Priming")
+      })
+    }
+  }
+
+  # --- disease
+  q <- tb$disease_qpcr; sm <- tb$samples
+  if (!is.null(q)) {
+    q$detected_l <- q$detected == "TRUE"
+    src <- if (!is.null(sm)) sm[match(q$sample_id, sm$sample_id), c("source_type", "source_id")] else data.frame(source_type = NA, source_id = NA)
+    unit_id <- ifelse(src$source_type %in% "unit_pool", src$source_id, NA)
+    q$site_id <- if (!is.null(u)) u$site_id[match(unit_id, u$unit_id)] else NA
+    q$family_id <- if (!is.null(u)) u$family_id[match(unit_id, u$unit_id)] else NA
+    q$source_type <- src$source_type
+    q$site_id[is.na(q$site_id)] <- ifelse(is.na(q$source_type[is.na(q$site_id)]), "unknown", q$source_type[is.na(q$site_id)])
+    q$family_id[is.na(q$family_id)] <- "-"
+    ok <- !q$qc_flag %in% c("4", "9")
+    dz <- aggregate(cbind(n = 1, n_detected = detected_l) ~ target + site_id + family_id, data = q[ok, ], FUN = sum)
+    dz$prevalence <- round(dz$n_detected / dz$n, 2)
+    lc <- aggregate(num(log10_copies_per_ul) ~ target + site_id + family_id, data = q[ok & q$detected_l, ], FUN = mean)
+    names(lc)[4] <- "mean_log10_copies_detected"
+    dz <- merge(dz, lc, all.x = TRUE); dz$mean_log10_copies_detected <- round(dz$mean_log10_copies_detected, 2)
+    put("disease_prevalence", dz[order(dz$target, dz$site_id, dz$family_id), ])
+  }
+  out
+}
+is_na_str <- function(x) is.na(x) | x == "NA"
+```
+
+# Run
+
+```{r run, purl = FALSE}
+dd <- read_dictionary(root); spec <- read_wb_spec(root)
+report_date <- if (nzchar(params$date)) params$date else format(Sys.Date(), "%Y%m%d")
+exps <- experiment_dirs(root)
+if (nzchar(params$experiment)) exps <- exps[exps$experiment_dir %in% trimws(strsplit(params$experiment, ",")[[1]]), ]
+registry <- read_csv_text(file.path(root, "metadata", "experiments.csv"))
+reg_sensors <- read_csv_text(file.path(root, "metadata", "sensors.csv"))
+
+# validation of the whole repo, once, in its own R session (it writes outputs/html/validation_issues.csv)
+html_dir <- file.path(root, "outputs", "html"); dir.create(html_dir, showWarnings = FALSE, recursive = TRUE)
+issues_file <- file.path(html_dir, "validation_issues.csv"); unlink(issues_file)
+system2(file.path(R.home("bin"), "Rscript"), c("-e", shQuote(sprintf("rmarkdown::render('%s', output_dir = '%s', quiet = TRUE)",
+        file.path(root, "pipeline", "validate.Rmd"), html_dir))), stdout = FALSE, stderr = FALSE, env = paste0("OYSTERCAP_ROOT=", root))
+all_issues <- if (file.exists(issues_file)) read_csv_text(issues_file, blank_as_na = FALSE) else
+  data.frame(level = "WARNING", file = "(validator)", row = "", field = "", message = "The validator could not run; see pipeline/validate.Rmd")
+
+for (i in seq_len(nrow(exps))) {
+  nd <- exps$node_dir[i]; exp <- exps$experiment_dir[i]
+  b <- build_experiment(root, nd, exp, dd, spec)
+  write_processed(root, nd, exp, b, dd)
+  an_dir <- file.path(root, "outputs", "analysis", nd, exp)
+  unlink(an_dir, recursive = TRUE)
+  tab_dir <- file.path(an_dir, "tables"); fig_dir <- file.path(an_dir, "figures")
+  dir.create(tab_dir, recursive = TRUE); dir.create(fig_dir, recursive = TRUE)
+  s <- summarise_experiment(b$tables, exp, tab_dir, fig_dir)
+
+  rep_dir <- file.path(root, "outputs", "data_reports", nd, exp); dir.create(rep_dir, recursive = TRUE, showWarnings = FALSE)
+  rep_name <- sprintf("data_report_%s_%s", exp, report_date)
+  files_dir <- file.path(rep_dir, paste0(rep_name, "_files")); unlink(files_dir, recursive = TRUE)
+  if (length(s$figures)) { dir.create(files_dir); file.copy(s$figures, files_dir, overwrite = TRUE) }
+  img <- function(name, alt) {
+    f <- s$figures[grepl(paste0("/", name, "_"), s$figures)]
+    if (length(f)) sprintf("![%s](%s/%s)", alt, basename(files_dir), basename(f)) else character()
+  }
+  rg <- registry[match(exp, registry$experiment_id), ]
+  iss <- all_issues[grepl(paste0("^data/", nd, "/", exp, "/"), all_issues$file), ]
+  n_rows <- vapply(b$tables, nrow, 0L)
+  inv <- list_data_files(root); up <- inv[inv$experiment_dir == exp & inv$stage %in% "raw" & inv$depth == 5, ]
+  flags <- do.call(rbind, lapply(names(b$tables), function(t) {
+    d <- b$tables[[t]]; fl <- if ("qc_flag" %in% names(d)) d$qc_flag else if ("qartod_flag" %in% names(d)) d$qartod_flag else NULL
+    if (is.null(fl)) return(NULL)
+    data.frame(table = t, rows = nrow(d), flag_3_suspect = sum(fl == "3"), flag_4_fail = sum(fl == "4"), flag_9_missing = sum(fl == "9"))
+  }))
+  flags <- flags[flags$flag_3_suspect + flags$flag_4_fail + flags$flag_9_missing > 0, , drop = FALSE]
+  T <- s$tables
+  md <- c(sprintf("# Data report: %s", exp), "",
+          sprintf("_%s. Made by `pipeline/experiment_report.Rmd` (%s, %s) with dictionary %s. Tables: [`outputs/analysis/%s/%s/`](../../../analysis/%s/%s/)._",
+                  format(as.Date(report_date, "%Y%m%d"), "%d %B %Y"), REPORT_VERSION, PIPELINE_VERSION, dictionary_version(root), nd, exp, nd, exp), "",
+          if (any(grepl("MOCK", c(rg$notes, rg$title)))) c("> **MOCK DATA.** Synthetic test data: do not analyse or cite.", "") else character(),
+          "## The experiment", "",
+          sprintf("| | |\n|---|---|\n| Title | %s |\n| Node | %s |\n| Status | %s |\n| Started | %s |\n| Contact | %s |",
+                  rg$title %||% "(not registered in metadata/experiments.csv)", nd, rg$status %||% "", as_iso_date(rg$start_date %||% ""), rg$contact_operator_id %||% ""), "",
+          "## What is in the repo", "",
+          md_table(data.frame(table = names(n_rows), rows = n_rows)), "",
+          "Uploads:", "", md_table(if (nrow(up)) aggregate(files ~ stream + kind, data = transform(up, files = 1), FUN = sum) else NULL, 20), "",
+          "## Validation", "",
+          if (!nrow(iss)) "No errors or warnings." else c(sprintf("%d error(s), %d warning(s):", sum(iss$level == "ERROR"), sum(iss$level == "WARNING")), "",
+                                                            md_table(iss[, c("level", "file", "row", "field", "message")])), "",
+          "## Quality flags", "",
+          if (is.null(flags) || !nrow(flags)) "No rows are flagged suspect (3), failed (4) or missing (9)." else md_table(flags), "")
+  if (!is.null(T$broodstock_summary) || !is.null(T$families)) md <- c(md, "## Broodstock, priming and crosses", "",
+          if (!is.null(T$broodstock_summary)) c("Broodstock by priming treatment and sex:", "", md_table(T$broodstock_summary), "") else character(),
+          if (!is.null(T$families)) c("Families:", "", md_table(T$families), "") else character(),
+          if (!is.null(T$ebv_summary)) c("Estimated breeding values (mean and SD per trait and priming treatment):", "", md_table(T$ebv_summary), "") else character())
+  if (!is.null(T$survival_by_treatment)) md <- c(md, "## Field survival", "",
+          "Proportion surviving = live / (stocked - removed so far), per unit; then averaged over the units of each family. Rows flagged 4 are left out.", "",
+          img("survival_by_family", "Survival by family"), "",
+          "By priming treatment:", "", md_table(T$survival_by_treatment), "",
+          if (!is.null(T$units_missing_latest_count)) c("**Units without a count on their site's latest field day:**", "", md_table(T$units_missing_latest_count), "") else character())
+  if (!is.null(T$growth_by_family)) md <- c(md, "## Growth", "", img("growth_by_family", "Growth by family"), "", md_table(T$growth_by_family), "")
+  if (!is.null(T$env_summary)) md <- c(md, "## Environment", "", img("environment", "Environmental time series"), "",
+          "Per site, sensor and parameter (mean, min and max leave out flagged readings):", "", md_table(T$env_summary), "",
+          if (!is.null(T$sensor_deployments)) c("Deployments:", "", md_table(T$sensor_deployments[, c("sensor_id", "site_id", "deploy_datetime", "retrieve_datetime", "n_readings", "n_flagged", "logger_file")]), "") else character(),
+          if (!is.null(T$calibration)) c("Calibrations:", "", md_table(T$calibration), "") else character())
+  if (!is.null(T$challenge_survival)) md <- c(md, "## Lab challenges", "",
+          unlist(lapply(unique(T$challenge_survival$challenge_id), function(ch) c(img(paste0("challenge_", ch), ch), ""))),
+          md_table(T$challenge_survival), "")
+  if (!is.null(T$disease_prevalence)) md <- c(md, "## Disease", "", "Prevalence = share of samples in which the target was detected; samples from field units are grouped by site and family.", "",
+          md_table(T$disease_prevalence), "")
+  if (!is.null(b$tables$sites)) md <- c(md, "## Sites", "", md_table(b$tables$sites[, c("site_id", "site_name", "region", "node", "site_type", "waterbody", "lat_public", "lon_public")]), "")
+  md <- c(md, "## Files", "", sprintf("- Standard tables: [`data/%s/%s/processed/`](../../../../data/%s/%s/processed/)", nd, exp, nd, exp),
+          sprintf("- Summary tables: %s", paste(sprintf("[`%s`](../../../analysis/%s/%s/tables/%s_%s.csv)", names(T), nd, exp, names(T), exp), collapse = ", ")), "")
+  writeLines(enc2utf8(md), file.path(rep_dir, paste0(rep_name, ".md")), useBytes = TRUE)
+
+  reps <- sort(list.files(rep_dir, pattern = "^data_report_.*\\.md$"), decreasing = TRUE)
+  writeLines(c(sprintf("# Data reports: %s", exp), "", "Newest first. Each is a snapshot of the data on that day.", "",
+               sprintf("- [%s](%s)", sub("^data_report_.*_([0-9]{8})\\.md$", "\\1", reps), reps)), file.path(rep_dir, "README.md"))
+  cat(sprintf("%s: %d tables, %d figures, report %s\n", exp, length(T), length(s$figures), rep_name))
+}
+```

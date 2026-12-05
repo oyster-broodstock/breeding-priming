@@ -1,0 +1,7 @@
+sensor_id,cal_date,phase,parameter,standard_value,sensor_reading,difference,pass
+ARS-EXO2-02,2027-08-01,pre,ph_total,7,7.02,0.02,TRUE
+ARS-EXO2-02,2027-08-01,pre,sal_psu,35,35.08,0.08,TRUE
+ARS-EXO2-02,2027-08-01,pre,do_pct_sat,100,100.37,0.37,TRUE
+ARS-EXO2-02,2027-08-05,post,ph_total,7,6.99,-0.01,TRUE
+ARS-EXO2-02,2027-08-05,post,sal_psu,35,34.74,-0.26,TRUE
+ARS-EXO2-02,2027-08-05,post,do_pct_sat,100,100.23,0.23,TRUE

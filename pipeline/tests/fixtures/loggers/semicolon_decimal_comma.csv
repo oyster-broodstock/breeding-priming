@@ -1,0 +1,5 @@
+Logger;SN 123
+
+Timestamp;Temp (°C);Salinity (psu);Battery (V)
+2027-07-19 09:00;21,5;30,1;3,6
+2027-07-19 10:00;21,7;30,0;3,6

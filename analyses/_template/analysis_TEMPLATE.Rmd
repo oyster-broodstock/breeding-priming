@@ -1,0 +1,74 @@
+---
+title: "TITLE: what this analysis asks, in a few words"
+author: "YOUR NAME"
+date: "`r Sys.Date()`"
+output: github_document
+params:
+  experiment: "C1-VIMS-breeding"
+---
+
+<!--
+HOW TO USE THIS TEMPLATE (full instructions: analyses/README.md)
+1. Copy this file into analyses/<NODE>/<EXPERIMENT_ID>/ and rename it <short_topic>.Rmd
+2. Change the title, author and the experiment ID in params above.
+3. Fill in "About this analysis", replace the example analysis with yours.
+4. Click Knit. The results page (.md) and the output/ folder are written next to this file; commit them with the .Rmd.
+This script only READS data/, outputs/ and metadata/. Never edit files there from here.
+-->
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, comment = "", fig.width = 7, fig.height = 4.5, dpi = 150)
+```
+
+# About this analysis
+
+- **Question:** WHAT DO YOU WANT TO KNOW?
+- **Experiment:** `r params$experiment`
+- **Status:** draft / ready for review / final
+- **Contact:** YOUR NAME or operator code
+
+# Setup
+
+```{r paths}
+root <- normalizePath(getwd())
+while (!file.exists(file.path(root, "metadata", "data_dictionary.csv"))) {
+  if (dirname(root) == root) stop("Knit this file from inside the breeding-priming repo")
+  root <- dirname(root)
+}
+Sys.setenv(OYSTERCAP_ROOT = root)
+source_rmd <- function(path, envir = parent.frame()) {   # loads the shared helpers (read only)
+  lines <- readLines(path, warn = FALSE); code <- character(); inside <- FALSE; keep <- FALSE
+  for (l in lines) {
+    if (!inside && grepl("^\\s*```+\\s*\\{r", l)) { inside <- TRUE; keep <- !grepl("purl\\s*=\\s*FALSE", l); next }
+    if (inside && grepl("^\\s*```+\\s*$", l)) { inside <- FALSE; next }
+    if (inside && keep) code <- c(code, l)
+  }
+  eval(parse(text = code, keep.source = FALSE), envir = envir)
+}
+source_rmd(file.path(root, "pipeline", "oystercap.Rmd"))
+exp_id  <- params$experiment
+out_dir <- "output"; dir.create(out_dir, showWarnings = FALSE)
+```
+
+# Load the data
+
+```{r load}
+units <- load_table("deployment_units"); units <- units[units$experiment_id == exp_id, ]
+surv  <- load_table("field_survival");   surv  <- surv[surv$experiment_id == exp_id & !surv$qc_flag %in% c(4, 9), ]
+surv  <- merge(surv, units[, c("unit_id", "site_id", "family_id", "priming_treatment", "n_stocked")], by = "unit_id")
+nrow(surv)
+```
+
+# Analysis (example: replace with yours)
+
+```{r analysis}
+surv$prop_live <- surv$n_live / surv$n_stocked
+latest <- surv[surv$months_post_spawn == max(surv$months_post_spawn), ]
+boxplot(prop_live ~ priming_treatment + site_id, data = latest, las = 2, ylab = "Live / stocked",
+        main = paste("Latest count,", max(latest$months_post_spawn), "months after spawning"))
+write_csv_std(aggregate(prop_live ~ site_id + priming_treatment, data = latest, FUN = mean), file.path(out_dir, "latest_survival.csv"))
+```
+
+# Notes and decisions
+
+Anything a reader needs to know: units left out, choices made.

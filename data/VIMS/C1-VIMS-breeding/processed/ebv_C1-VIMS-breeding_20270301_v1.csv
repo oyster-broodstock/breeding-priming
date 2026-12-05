@@ -1,0 +1,37 @@
+subject_type,subject_id,trait,ebv,ebv_unit,accuracy,evaluation_date,evaluation_model,qc_flag,notes
+broodstock,C1-VIMS-B0001,survival,0.065,proportion surviving,0.7,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0001,growth,2.286,mm shell length,0.66,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0002,survival,0.067,proportion surviving,0.7,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0002,growth,1.132,mm shell length,0.63,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0003,survival,0.086,proportion surviving,0.64,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0003,growth,0.067,mm shell length,0.59,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0004,survival,0.027,proportion surviving,0.62,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0004,growth,0.077,mm shell length,0.75,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0005,survival,0.013,proportion surviving,0.48,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0005,growth,-1.121,mm shell length,0.49,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0006,survival,0.064,proportion surviving,0.57,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0006,growth,1.986,mm shell length,0.47,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0007,survival,0.027,proportion surviving,0.55,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0007,growth,-0.829,mm shell length,0.73,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0008,survival,0.038,proportion surviving,0.56,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0008,growth,-3.163,mm shell length,0.55,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0009,survival,0.008,proportion surviving,0.51,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0009,growth,-5.92,mm shell length,0.48,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0010,survival,0.024,proportion surviving,0.51,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0010,growth,3.415,mm shell length,0.68,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0011,survival,0.002,proportion surviving,0.59,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0011,growth,4.281,mm shell length,0.69,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0012,survival,-0.023,proportion surviving,0.46,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0012,growth,2.814,mm shell length,0.53,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0013,survival,-0.017,proportion surviving,0.76,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0013,growth,1.051,mm shell length,0.74,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0014,survival,0.07,proportion surviving,0.48,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0014,growth,1.643,mm shell length,0.76,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0015,survival,0.009,proportion surviving,0.8,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0015,growth,0.735,mm shell length,0.46,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0016,survival,0.097,proportion surviving,0.47,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0016,growth,0.585,mm shell length,0.75,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0017,survival,-0.006,proportion surviving,0.77,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0017,growth,-4.472,mm shell length,0.45,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0018,survival,-0.034,proportion surviving,0.57,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
+broodstock,C1-VIMS-B0018,growth,-1.25,mm shell length,0.56,2027-02-01,"ASReml animal model, pedigree (mock)",1,MOCK DATA
