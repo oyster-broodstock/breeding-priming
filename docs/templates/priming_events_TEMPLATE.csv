@@ -1,0 +1,1 @@
+priming_event_id,conditioning_tank_id,priming_treatment,exposure_number,start_datetime,duration_h,agent,agent_conc,agent_lot,target_temp_c,target_salinity_psu,target_ph_total,measured_temp_c,measured_salinity_psu,qc_flag,notes

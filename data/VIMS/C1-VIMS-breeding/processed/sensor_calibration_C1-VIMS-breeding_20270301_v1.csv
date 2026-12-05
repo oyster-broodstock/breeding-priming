@@ -1,0 +1,8 @@
+sensor_id,cal_date,phase,parameter,standard_value,sensor_reading,standard_lot,pass
+VIMS-EXO2-01,2027-07-18,pre,ph_total,7,6.98,STD-MOCK-001,TRUE
+VIMS-EXO2-01,2027-07-18,pre,sal_psu,35,35.11,STD-MOCK-001,TRUE
+VIMS-EXO2-01,2027-07-18,pre,do_pct_sat,100,100.31,STD-MOCK-001,TRUE
+VIMS-EXO2-01,2027-07-22,post,ph_total,7,7.01,STD-MOCK-001,TRUE
+VIMS-EXO2-01,2027-07-22,post,sal_psu,35,34.97,STD-MOCK-001,TRUE
+VIMS-EXO2-01,2027-07-22,post,do_pct_sat,100,100.25,STD-MOCK-001,TRUE
+VIMS-HOBO03,2027-07-18,pre,temp_c,0,0.08,ice bath,TRUE

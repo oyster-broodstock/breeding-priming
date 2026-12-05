@@ -1,0 +1,11 @@
+identifier,pattern,example,rule,status,reviewer comment
+site_id,{REGION}-{SITE3},"ATL-YRK, ATL-HUN, ATL-TOP, GULF-CCB, GULF-P02, PAC-NET, PAC-WIL, PAC-YAQ",Commercial sites may use partner code (GULF-P02). Codes assigned by Coordinator.,Needs EC decision,
+broodstock_id,{CYCLE}-{NODE}-B{nnnn},C1-VIMS-B0007,Assigned at conditioning start; never reused.,Draft,
+family_id,{CYCLE}-{NODE}-F{nnn},C1-VIMS-F012,Batches (TAMU) also take F numbers.,Draft,
+animal_id,{family_id}-T{nnnn},C1-ARS-F031-T0458,Tagged animals only.,Draft,
+unit_id,{CYCLE}-{NODE}-{site_id}-U{nnn},C1-VIMS-ATL-YRK-U045,Gear unit; physical label must match.,Draft,
+sample_id,{CYCLE}-{NODE}-S{nnnnn},C1-UW-S00412,"Pre-printed cryo labels per node in blocks of 1,000.",Draft,
+run_id,{NODE}-RZ-{YYYYMMDD}-{nn},VIMS-RZ-20271020-01,Resazurin runs; plates are {run_id}-P{n}.,Draft,
+instrument_id / sensor_id,{NODE}-{TYPE}{nn},"VIMS-PR01, ARS-EXO2-02, VIMS-QS3","Registry kept by Coordinator with make, model, serial.",Draft,
+operator_id,{NODE}-OP{nn},VIMS-OP02,Registry links to name; only codes appear in data files.,Draft,
+file name,{table}_{NODE}_{CYCLE}_{YYYYMMDD}_v{n}.csv,resazurin_reads_VIMS_C1_20271020_v1.csv,"Date = submission date; new version = new file, never overwrite.",Draft,

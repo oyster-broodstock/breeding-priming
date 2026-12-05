@@ -1,0 +1,7 @@
+sensor_id,node,sensor_type,make,model,serial,parameters,notes
+ARS-EXO2-02,ARS,sonde,YSI,EXO2,NA,temp_c;sal_psu;do_mg_l;do_pct_sat;ph_total;chl_ug_l;turb_fnu;depth_m,MOCK DATA
+TAMU-EXO2-01,TAMU,sonde,YSI,EXO2,NA,temp_c;sal_psu;do_mg_l;do_pct_sat;ph_total;chl_ug_l;turb_fnu;depth_m,MOCK DATA
+TAMU-REF01,TAMU,handheld,Vee Gee,STX-3 refractometer,NA,sal_psu,MOCK DATA
+VIMS-EXO2-01,VIMS,sonde,YSI,EXO2,NA,temp_c;sal_psu;do_mg_l;do_pct_sat;ph_total;chl_ug_l;turb_fnu;depth_m,MOCK DATA
+VIMS-HOBO03,VIMS,logger,Onset,HOBO U22-001 Water Temp Pro v2,NA,temp_c,MOCK DATA
+VIMS-YSI01,VIMS,handheld,YSI,Pro2030,NA,temp_c;sal_psu;do_mg_l;do_pct_sat,MOCK DATA

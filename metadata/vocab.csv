@@ -1,0 +1,179 @@
+vocab,value,label,description,status
+region,ATL,Atlantic,"VIMS node sites (VA, NC)",Draft
+region,GULF,Gulf,TAMU-CC node sites (TX),Draft
+region,PAC,Pacific,"ARS/OSU, UW, NOAA sites (OR, WA)",Draft
+node,UW,University of Washington,Prime; PD; data hub,Draft
+node,VIMS,Virginia Institute of Marine Science / William & Mary,Atlantic node,Draft
+node,TAMU,Texas A&M University-Corpus Christi,Gulf node,Draft
+node,ARS,USDA ARS Newport (incl. OSU sub-subaward),Pacific node; use OSU only if separate records needed,Draft
+node,NOAA,NOAA NWFSC,Unfunded collaborator; phenotyping co-lead,Draft
+species,CVIR,Crassostrea virginica,Eastern oyster,Draft
+species,CGIG,Crassostrea (Magallana) gigas,Pacific oyster; record genus as Crassostrea for consistency,Draft
+cycle,C1,Production cycle 1,Years 1-3,Draft
+cycle,C2,Production cycle 2,Years 3-5,Draft
+cycle,GAM,Gamete mechanism component,Obj. 2 gamete RNA-seq broodstock (UW/NOAA/VIMS),Draft
+source_program,ABC,VIMS Aquaculture Genetics & Breeding Technology Center,,Draft
+source_program,CMAQ,TAMU Center for Marine Aquaculture (NORA line),,Draft
+source_program,POGS,USDA ARS Pacific Oyster Genomic Selection,,Draft
+source_program,PHB,Pacific Hybreed,Gamete component,Draft
+source_program,TAY,Taylor Shellfish,Obj. 3 validation; partner code may apply,Draft
+priming_treatment,CTRL,Unprimed control,All nodes,Draft
+priming_treatment,IMM-PIC,Immune: poly(I:C) bath,"VIMS: weekly 2 h, 5 exposures",Draft
+priming_treatment,IMM-PIC-VIB,Immune: poly(I:C) + heat-killed Vibrio,ARS/OSU,Draft
+priming_treatment,THERM,Thermal: 38 °C exposures,VIMS: 1 day every 5 days,Draft
+priming_treatment,LOWSAL,"Low salinity + heat: salinity 2, 34 °C",TAMU,Draft
+priming_treatment,ABIO-TPH,Abiotic: elevated temperature + low pH,ARS/OSU; doses TBD,Draft
+sex,F,Female,,Draft
+sex,M,Male,,Draft
+sex,H,Hermaphrodite,,Draft
+sex,U,Unknown,,Draft
+cross_type,pair,Single dam x single sire,"VIMS, ARS",Draft
+cross_type,strip_batch,"Strip-spawned batch, multiple parents",TAMU,Draft
+cross_type,mass,"Mass/volitional spawn, multiple parents",,Draft
+site_type,hatchery,Conditioning/spawning facility,,Draft
+site_type,nursery,Upwellers/silos/raft before grow-out,,Draft
+site_type,field_growout,Grow-out deployment site,,Draft
+site_type,lab_challenge,Lab challenge facility,"e.g., OSU OCOSL, Hormetic Priming Lab",Draft
+gear_type,basket,Basket on longline/rack,VIMS,Draft
+gear_type,bag_floating_cage,Bag in floating cage,TAMU,Draft
+gear_type,seapa_cage,Seapa basket on longline,ARS,Draft
+gear_type,upweller_silo,Upweller silo,Nursery,Draft
+container_format,96_well,96-well plate,Seed 3-8 mm,Draft
+container_format,48_well,48-well plate,,Draft
+container_format,24_well,24-well plate,,Draft
+container_format,12_well,12-well plate,,Draft
+container_format,cup,Individual cup,>20 mm,Draft
+pathogen,PMAR,Perkinsus marinus (Dermo),"VIMS, TAMU",Draft
+pathogen,HNEL,Haplosporidium nelsoni (MSX),VIMS,Draft
+pathogen,OSHV1,Ostreid herpesvirus 1 (incl. µVar),ARS,Draft
+env_parameter,temp_c,Water temperature,°C,Draft
+env_parameter,sal_psu,Salinity,PSU (practical),Draft
+env_parameter,do_mg_l,Dissolved oxygen,mg/L,Draft
+env_parameter,do_pct_sat,Dissolved oxygen saturation,%,Draft
+env_parameter,ph_total,pH,total scale (state if NBS),Draft
+env_parameter,chl_ug_l,Chlorophyll,µg/L (RFU-derived; note sensor calibration),Draft
+env_parameter,turb_fnu,Turbidity,FNU,Draft
+env_parameter,depth_m,Sensor depth / water level,m,Draft
+tissue,mantle,Mantle,,Draft
+tissue,gill,Gill,,Draft
+tissue,whole,Whole animal,,Draft
+tissue,eggs,Eggs,,Draft
+tissue,sperm,Sperm,,Draft
+tissue,larvae_pool,Pooled larvae,,Draft
+molecular_assay,rnaseq,mRNA-seq,,Draft
+molecular_assay,mirna,Small RNA / miRNA-seq,,Draft
+molecular_assay,rrbs,Reduced-representation bisulfite seq,,Draft
+molecular_assay,targeted_methyl,Targeted methylation assay,,Draft
+molecular_assay,qpcr_expr,qPCR gene expression,,Draft
+molecular_assay,gtseq,GT-seq genotyping,,Draft
+molecular_assay,pathogen_qpcr,Pathogen qPCR,,Draft
+qc_flag,1,Pass,,Draft
+qc_flag,2,Not evaluated,,Draft
+qc_flag,3,Suspect,Kept; reason in notes,Draft
+qc_flag,4,Fail,Kept; excluded from pooled analysis,Draft
+qc_flag,9,Missing,,Draft
+qartod_flag,1,Pass,QARTOD convention,Draft
+qartod_flag,2,Not evaluated,,Draft
+qartod_flag,3,Suspect,,Draft
+qartod_flag,4,Fail,,Draft
+qartod_flag,9,Missing,,Draft
+stressor,dermo,Dermo pressure,,Draft
+stressor,msx,MSX pressure,,Draft
+stressor,low_salinity,Low salinity,,Draft
+stressor,heat,High temperature,,Draft
+stressor,hypoxia,Hypoxia,,Draft
+stressor,low_ph,Corrosive / low pH,,Draft
+stressor,oshv1,OsHV-1 / POMS,,Draft
+stressor,sums,Sudden unusual mortality,,Draft
+broodstock.ploidy,2n,,,Draft
+broodstock.ploidy,3n,,,Draft
+broodstock.ploidy,4n,,,Draft
+broodstock.fate,spawned,,,Draft
+broodstock.fate,not_spawned,,,Draft
+broodstock.fate,died,,,Draft
+broodstock.fate,culled,,,Draft
+priming_events.agent,poly_IC,,,Draft
+priming_events.agent,hk_vibrio,,,Draft
+priming_events.agent,none,,,Draft
+animals.tag_type,glue_on,,,Draft
+animals.tag_type,bee_tag,,,Draft
+animals.tag_type,paint,,,Draft
+animals.tag_type,none,,,Draft
+deployment_units.size_method,screen,,,Draft
+deployment_units.size_method,measured_mean,,,Draft
+field_survival.count_method,full,,,Draft
+field_survival.count_method,subsample,,,Draft
+resazurin_reads.well_type,sample,,,Draft
+resazurin_reads.well_type,blank,,,Draft
+resazurin_reads.well_type,standard,,,Draft
+resazurin_summary.size_metric,length,,,Draft
+resazurin_summary.size_metric,weight,,,Draft
+resazurin_summary.size_metric,volume,,,Draft
+physiology.assay,glycogen,,,Draft
+physiology.assay,antioxidant_capacity,,,Draft
+physiology.assay,succinate,,,Draft
+challenge_trials.challenge_type,low_salinity,,,Draft
+challenge_trials.challenge_type,heat_ph,,,Draft
+challenge_trials.challenge_type,other,,,Draft
+env_timeseries.qartod_tests_failed,range,,,Draft
+env_timeseries.qartod_tests_failed,spike,,,Draft
+env_timeseries.qartod_tests_failed,flat_line,,,Draft
+env_timeseries.qartod_tests_failed,gradient,,,Draft
+sensor_calibration.phase,pre,,,Draft
+sensor_calibration.phase,post,,,Draft
+sensor_calibration.phase,routine,,,Draft
+samples.source_type,broodstock,,,Draft
+samples.source_type,animal,,,Draft
+samples.source_type,unit_pool,,,Draft
+samples.preservation,etoh_95,,,Draft
+samples.preservation,snap_frozen_-80,,,Draft
+samples.preservation,rnalater,,,Draft
+samples.preservation,dried,,,Draft
+survey_responses.survey_round,baseline_M9,,,Draft
+survey_responses.survey_round,round2_M36,,,Draft
+survey_responses.survey_round,round3_M56,,,Draft
+survey_responses.operation_type,hatchery,,,Draft
+survey_responses.operation_type,nursery,,,Draft
+survey_responses.operation_type,growout,,,Draft
+survey_responses.operation_type,mixed,,,Draft
+survey_responses.operation_type,other,,,Draft
+container_format,6_well,6-well plate,Pipeline autodetects 96/48/24/12/6-well exports,Proposed
+resazurin_curve_features.value_metric,corrected_fc,,,Proposed
+resazurin_curve_features.value_metric,metabolism,,,Proposed
+resazurin_curve_features.trajectory_class,monotonic_increase,,,Proposed
+resazurin_curve_features.trajectory_class,monotonic_decrease,,,Proposed
+resazurin_curve_features.trajectory_class,rise_then_depress,,,Proposed
+resazurin_curve_features.trajectory_class,depress_then_recover,,,Proposed
+resazurin_curve_features.trajectory_class,stable,,,Proposed
+resazurin_curve_features.trajectory_class,complex,,,Proposed
+experiments.node,UW,,,Proposed
+experiments.node,VIMS,,,Proposed
+experiments.node,TAMU,,,Proposed
+experiments.node,ARS,,,Proposed
+experiments.node,NOAA,,,Proposed
+experiments.node,HUB,,,Proposed
+experiments.status,planned,,,Proposed
+experiments.status,in_progress,,,Proposed
+experiments.status,complete,,,Proposed
+resazurin_runs.container,plate,,,Proposed
+resazurin_runs.container,cup,,,Proposed
+resazurin_runs.randomized_families,Y,,,Proposed
+resazurin_runs.randomized_families,N,,,Proposed
+resazurin_runs.randomized_loading,Y,,,Proposed
+resazurin_runs.randomized_loading,N,,,Proposed
+resazurin_runs.randomized_positions,Y,,,Proposed
+resazurin_runs.randomized_positions,N,,,Proposed
+resazurin_summary.size_metric,area,"Projected shell area (mm2), SOP 11",Default under SOP v0.1,Proposed
+ebv.subject_type,broodstock,,,Proposed
+ebv.subject_type,family,,,Proposed
+ebv_trait,survival,Field survival,,Proposed
+ebv_trait,growth,Growth (shell length or weight),,Proposed
+ebv_trait,dermo_resistance,Resistance to Perkinsus marinus,,Proposed
+ebv_trait,msx_resistance,Resistance to Haplosporidium nelsoni,,Proposed
+ebv_trait,oshv1_resistance,Resistance to OsHV-1,,Proposed
+ebv_trait,low_salinity_tolerance,Survival at low salinity,,Proposed
+ebv_trait,heat_tolerance,Survival at high temperature,,Proposed
+ebv_trait,meat_yield,Meat yield or condition,,Proposed
+sensors.sensor_type,sonde,,,Proposed
+sensors.sensor_type,logger,,,Proposed
+sensors.sensor_type,handheld,,,Proposed

@@ -1,0 +1,1 @@
+measurement_id,unit_id,animal_id,obs_date,shell_area_mm2,feret_mm,image_file,shell_length_mm,shell_width_mm,shell_depth_mm,total_weight_g,wet_meat_weight_g,dry_meat_weight_g,condition_index,operator_id,qc_flag,notes

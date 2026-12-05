@@ -1,0 +1,9 @@
+priming_treatment,sex,n,spawned
+CTRL,F,2,2
+THERM,F,2,2
+CTRL,M,3,3
+IMM-PIC,M,1,1
+THERM,M,3,3
+CTRL,U,1,0
+IMM-PIC,U,5,0
+THERM,U,1,0

@@ -1,0 +1,7 @@
+trait,ebv_unit,subject_type,priming_treatment,ebv_n,ebv_mean,ebv_sd
+growth,mm shell length,broodstock,ABIO-TPH,6,-0.206,3.628
+survival,proportion surviving,broodstock,ABIO-TPH,6,-0.008,0.045
+growth,mm shell length,broodstock,CTRL,6,0.623,3.04
+survival,proportion surviving,broodstock,CTRL,6,0.002,0.048
+growth,mm shell length,broodstock,IMM-PIC-VIB,6,-0.652,0.94
+survival,proportion surviving,broodstock,IMM-PIC-VIB,6,-0.021,0.069

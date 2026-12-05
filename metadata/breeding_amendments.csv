@@ -1,0 +1,42 @@
+action,table,field,after,description,type,unit,format,required,example,access,source,status,notes
+add_table,ebv,,,one breeding value of one parent or family for one trait from one genetic evaluation,raw,,subject_id + trait + evaluation_date,,,,Node breeding program,Proposed,Each node calculates its own EBVs; uploaded on the EBV tab of the breeding workbook (breeding-priming repo 2026-12-04)
+add_field,ebv,subject_type,,What the breeding value is for: a parent (broodstock) or a family,categorical,,broodstock | family,Y,broodstock,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,ebv,subject_id,subject_type,broodstock_id or family_id the breeding value belongs to,string,,FK by subject_type: broodstock=broodstock.broodstock_id; family=families.family_id,Y,C1-VIMS-B0007,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,ebv,trait,subject_id,Trait the breeding value is for,categorical,,vocab:ebv_trait,Y,survival,Shared,breeding-priming repo (2026-12-04),Proposed,Add new traits to vocab ebv_trait
+add_field,ebv,ebv,trait,Estimated breeding value,decimal,see ebv_unit,,Y,0.12,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,ebv,ebv_unit,ebv,"Unit or scale of the EBV (e.g. mm, proportion surviving, SD units)",string,,max 50 chars,Y,proportion surviving,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,ebv,accuracy,ebv_unit,Accuracy of the EBV (correlation with the true breeding value),decimal,,0-1,N,0.62,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,ebv,evaluation_date,accuracy,Date the genetic evaluation that produced this EBV was run,date,,,Y,2027-05-01,Shared,breeding-priming repo (2026-12-04),Proposed,A new evaluation is new rows with a new date; older rows are kept
+add_field,ebv,evaluation_model,evaluation_date,Software and model of the evaluation,string,,max 200 chars,Y,ASReml animal model (pedigree),Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,ebv,qc_flag,evaluation_model,QC flag,integer,,vocab:qc_flag,Y,1,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,ebv,notes,qc_flag,Free text,string,,,N,,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_vocab,ebv_trait,survival,,Field survival,,,,,,,,Proposed,
+add_vocab,ebv_trait,growth,,Growth (shell length or weight),,,,,,,,Proposed,
+add_vocab,ebv_trait,dermo_resistance,,Resistance to Perkinsus marinus,,,,,,,,Proposed,
+add_vocab,ebv_trait,msx_resistance,,Resistance to Haplosporidium nelsoni,,,,,,,,Proposed,
+add_vocab,ebv_trait,oshv1_resistance,,Resistance to OsHV-1,,,,,,,,Proposed,
+add_vocab,ebv_trait,low_salinity_tolerance,,Survival at low salinity,,,,,,,,Proposed,
+add_vocab,ebv_trait,heat_tolerance,,Survival at high temperature,,,,,,,,Proposed,
+add_vocab,ebv_trait,meat_yield,,Meat yield or condition,,,,,,,,Proposed,
+add_table,sensors,,,one environmental sensor or meter (registry),registry,,sensor_id,,,,Data manager (from node leads),Proposed,metadata/sensors.csv; every logger and handheld meter whose readings are uploaded
+add_field,sensors,sensor_id,,Sensor code,string,,{NODE}-{TYPE}{nn},Y,VIMS-HOBO03,Shared,breeding-priming repo (2026-12-04),Proposed,Must match the label on the instrument
+add_field,sensors,node,sensor_id,Node that owns the sensor,categorical,,vocab:node,Y,VIMS,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,sensors,sensor_type,node,Kind of instrument,categorical,,sonde | logger | handheld,Y,logger,Shared,breeding-priming repo (2026-12-04),Proposed,sonde = multiparameter (e.g. YSI EXO); logger = single/dual parameter (e.g. HOBO); handheld = meter read by hand
+add_field,sensors,make,sensor_type,Manufacturer,string,,,Y,Onset,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,sensors,model,make,Model,string,,,Y,HOBO U24-002-C,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,sensors,serial,model,Serial number,string,,,N,20934511,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,sensors,parameters,serial,Parameters it measures,string,,semicolon list from vocab:env_parameter,Y,temp_c;sal_psu,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,sensors,notes,parameters,Free text,string,,,N,,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_table,sensor_deployments,,,one sensor deployed at one site for one period,processed,,sensor_id + deploy_datetime,,,,Node (built by pipeline/build.Rmd),Proposed,Built from the Deployments tab of the env workbook and the logger files
+add_field,sensor_deployments,sensor_id,,Sensor deployed,string,,FK sensors.sensor_id,Y,VIMS-HOBO03,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,sensor_deployments,site_id,sensor_id,Where it was deployed,string,,FK sites.site_id,Y,ATL-HUN,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,sensor_deployments,deploy_datetime,site_id,When it went in the water,datetime,,,Y,2027-07-19T10:00:00-04:00,Shared,breeding-priming repo (2026-12-04),Proposed,Readings before this are dropped
+add_field,sensor_deployments,retrieve_datetime,deploy_datetime,When it came out of the water,datetime,,,Cond,2027-10-19T09:30:00-04:00,Shared,breeding-priming repo (2026-12-04),Proposed,Readings after this are dropped; NA while still deployed
+add_field,sensor_deployments,depth_m,retrieve_datetime,Sensor depth,decimal,m,,Y,1.0,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,sensor_deployments,logger_file,depth_m,Logger export with its readings (file name in raw/env/),string,,,Cond,VIMS-HOBO03_20271019.csv,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,sensor_deployments,n_readings,logger_file,Readings kept (inside the deployment window),integer,count,>=0,Y,8832,Shared,breeding-priming repo (2026-12-04),Proposed,Written by the pipeline
+add_field,sensor_deployments,n_flagged,n_readings,Readings with qartod_flag 3 or 4,integer,count,>=0,Y,12,Shared,breeding-priming repo (2026-12-04),Proposed,Written by the pipeline
+add_field,sensor_deployments,qc_flag,n_flagged,QC flag,integer,,vocab:qc_flag,Y,1,Shared,breeding-priming repo (2026-12-04),Proposed,
+add_field,sensor_deployments,notes,qc_flag,Free text,string,,,N,,Shared,breeding-priming repo (2026-12-04),Proposed,
+modify_field,env_timeseries,sensor_id,,,,,FK sensors.sensor_id,,,,,Proposed,Every sensor and handheld meter is registered in metadata/sensors.csv
+modify_field,sensor_calibration,sensor_id,,,,,FK sensors.sensor_id,,,,,Proposed,Every sensor and handheld meter is registered in metadata/sensors.csv

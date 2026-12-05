@@ -1,7 +1,0 @@
-site_id,site_name,region,node,site_type,partner_code,waterbody,lat_dd,lon_dd,lat_public,lon_public,dominant_stressors
-ATL-YRK,VIMS York River grow-out,ATL,VIMS,field_growout,NA,York River,NA,NA,37.2,-76.5,dermo;msx
-ATL-HUN,Eastern Shore grow-out,ATL,VIMS,field_growout,NA,Hungars Creek,NA,NA,37.4,-75.9,dermo;low_salinity
-GULF-CCB,Corpus Christi Bay grow-out,GULF,TAMU,field_growout,NA,Corpus Christi Bay,NA,NA,27.8,-97.3,dermo;heat;low_salinity
-GULF-P02,Commercial lease (coded),GULF,TAMU,field_growout,P02,Copano Bay,NA,NA,28.1,-97.1,heat;low_salinity
-PAC-NET,Netarts Bay grow-out,PAC,ARS,field_growout,NA,Netarts Bay,NA,NA,45.4,-123.9,oshv1;low_ph
-PAC-WIL,Willapa Bay grow-out,PAC,ARS,field_growout,NA,Willapa Bay,NA,NA,46.5,-124.0,oshv1;heat;hypoxia

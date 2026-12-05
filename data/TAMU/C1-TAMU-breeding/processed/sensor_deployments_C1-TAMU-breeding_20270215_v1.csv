@@ -1,0 +1,2 @@
+sensor_id,site_id,deploy_datetime,retrieve_datetime,depth_m,logger_file,n_readings,n_flagged,qc_flag,notes
+TAMU-EXO2-01,GULF-CCB,2027-07-04T18:30:00-05:00,2027-07-07T18:30:00-05:00,1,TAMU-EXO2-01_20270707.csv,72,2,1,"MOCK DATA. 3 reading time(s) outside the deployment window dropped. columns not used: Site Name; Cond µS/cm; SpCond µS/cm; pH mV; Battery V. clock: local, America/Chicago (env workbook)"

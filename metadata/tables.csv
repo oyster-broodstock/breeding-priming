@@ -1,0 +1,31 @@
+table,grain,primary_key,submitted_by,cadence,destination,nodes,repo_location,status,notes
+sites,one site,site_id,Coordinator (from node leads),once; update on change,UW hub; public with generalized coords,"Atlantic, Gulf, Pacific",raw,Draft,
+broodstock,one parent animal per cycle,broodstock_id,Node,per cycle,Ag Data Commons,All,raw,Draft,
+priming_events,one exposure session,priming_event_id,Node,quarterly,Ag Data Commons,All,raw,Draft,
+families,one family or spawn batch,family_id,Node,per cycle,Ag Data Commons,All,raw,Draft,
+animals,one tagged offspring,animal_id,Node,quarterly,Ag Data Commons,"TAMU, ARS (tagged)",raw,Draft,
+deployment_units,one basket/bag/cage,unit_id,Node,quarterly,Ag Data Commons,All,raw,Draft,
+field_survival,one unit count on one date,unit_id + obs_date,Node,quarterly,Ag Data Commons,All,raw,Draft,
+measurements,one animal measured once,measurement_id,Node,quarterly,Ag Data Commons,All,processed,Draft,built by pipeline/resazurin/build.Rmd from the plate-reader exports and the datasheet in raw/ (proposed 2026-12-02)
+resazurin_runs,one plate-reader session,run_id,Node,quarterly,Ag Data Commons,All,processed,Draft,built by pipeline/resazurin/build.Rmd from the plate-reader exports and the datasheet in raw/ (proposed 2026-12-02)
+resazurin_reads,one well at one timepoint (raw),plate_id + well + timepoint_h,Node,quarterly,Ag Data Commons,All,processed,Draft,built by pipeline/resazurin/build.Rmd from the plate-reader exports and the datasheet in raw/ (proposed 2026-12-02)
+resazurin_summary,one animal per run (derived),animal_key + run_id,Coordinator pipeline,quarterly,Ag Data Commons,All,processed,Draft,
+physiology,one sample x assay,sample_id + assay,Node,quarterly,Ag Data Commons,TBD,raw,Draft,
+disease_qpcr,one sample x pathogen,sample_id + target,Node,quarterly,Ag Data Commons,VIMS (Dermo/MSX); ARS (OsHV-1),raw,Draft,
+challenge_trials,one lab challenge,challenge_id,Node,per challenge,Ag Data Commons,"TAMU, ARS",raw,Draft,
+challenge_checks,one tank x family x check,challenge_id + tank_id + family_id + check_datetime,Node,per challenge,Ag Data Commons,"TAMU, ARS",raw,Draft,
+env_timeseries,one sensor reading of one parameter,sensor_id + datetime_utc + parameter,Node (auto export),quarterly at minimum,Ag Data Commons; NANOOS etc.,All field sites,raw,Draft,
+sensor_calibration,one calibration check,sensor_id + cal_date + parameter + phase,Node,each deployment,UW hub,All,raw,Draft,
+samples,one physical sample,sample_id,Node,quarterly,UW hub,All,raw,Draft,
+molecular_libraries,one library,library_id,Node / UW,on sequencing,NCBI SRA/GEO,"UW, NOAA, VIMS",raw,Draft,
+gene_expression_qpcr,one sample x gene,sample_id + target_gene,Node,quarterly,Ag Data Commons,TBD,raw,Draft,
+genotype_manifest,one genotyped sample,genotype_sample_id,Node,per run,Ag Data Commons (+ PLINK files),All,raw,Draft,
+ring_trials,one blind animal x node,ring_trial_id + blind_code + node,Coordinator,twice per cycle,UW hub; summary public,All,raw,Draft,
+survey_responses,one respondent x item,respondent_code + survey_round + question_id,PSI / Walton,per round,UW hub (de-identified release),All,never in this repo,Draft,
+partner_operations,one partner x period x metric,partner_code + period + metric,PD custodian,per PDA,Never released (aggregates only),Commercial partners,never in this repo,Draft,
+resazurin_metabolism,one well x timepoint after normalization (derived),run_id + plate_id + well + timepoint_h,Coordinator pipeline,,,,processed,Proposed,Output of pipeline/resazurin/process.Rmd; processed/ only
+resazurin_curve_features,one animal x run x value metric (derived curve traits),animal_key + run_id + value_metric,Coordinator pipeline,,,,processed,Proposed,Port of sormi 03.5 curve features
+experiments,one repo experiment (registry),experiment_id,Data manager,,,,metadata/experiments.csv,Proposed,metadata/experiments.csv
+ebv,one breeding value of one parent or family for one trait from one genetic evaluation,subject_id + trait + evaluation_date,Node breeding program,,,,raw,Proposed,Each node calculates its own EBVs; uploaded on the EBV tab of the breeding workbook (breeding-priming repo 2026-12-04)
+sensors,one environmental sensor or meter (registry),sensor_id,Data manager (from node leads),,,,metadata/sensors.csv,Proposed,metadata/sensors.csv; every logger and handheld meter whose readings are uploaded
+sensor_deployments,one sensor deployed at one site for one period,sensor_id + deploy_datetime,Node (built by pipeline/build.Rmd),,,,processed,Proposed,Built from the Deployments tab of the env workbook and the logger files

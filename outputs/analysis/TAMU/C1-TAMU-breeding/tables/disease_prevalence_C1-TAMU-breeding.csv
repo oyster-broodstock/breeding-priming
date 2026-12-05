@@ -1,0 +1,5 @@
+target,site_id,family_id,n,n_detected,prevalence,mean_log10_copies_detected
+PMAR,GULF-CCB,C1-TAMU-F001,6,2,0.33,3.76
+PMAR,GULF-CCB,C1-TAMU-F002,6,4,0.67,3.11
+PMAR,GULF-P02,C1-TAMU-F001,6,3,0.5,4.27
+PMAR,GULF-P02,C1-TAMU-F002,6,3,0.5,3.74

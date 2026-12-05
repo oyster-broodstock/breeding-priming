@@ -1,0 +1,53 @@
+name: Dictionary sync
+
+# The data dictionary is shared with the predictive-phenotyping repo (its home). Every Monday, and on demand, this copies
+# predictive-phenotyping's metadata/ dictionary files into metadata/shared/, re-applies metadata/breeding_amendments.csv
+# (pipeline/tools/sync_dictionary.py), rebuilds the upload templates, and opens a pull request if anything changed.
+# The pull request runs the validator, so a dictionary change that breaks uploads here shows up before it is merged.
+#
+# Set up once: if predictive-phenotyping is private, add a repository secret DICTIONARY_TOKEN (a fine-grained token with
+# "Contents: read" on predictive-phenotyping). Pull requests opened with the default token don't start other workflows:
+# close and reopen the pull request to run the checks, or give DICTIONARY_TOKEN "Contents" and "Pull requests" write on this repo too.
+
+on:
+  schedule:
+    - cron: "17 15 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/predictive-phenotyping
+          path: _pp
+          token: ${{ secrets.DICTIONARY_TOKEN || github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl
+      - name: Sync and rebuild the templates
+        run: |
+          python3 pipeline/tools/sync_dictionary.py _pp
+          python3 pipeline/tools/make_templates.py
+          rm -rf _pp
+      - name: Open a pull request if anything changed
+        env:
+          GH_TOKEN: ${{ secrets.DICTIONARY_TOKEN || github.token }}
+        run: |
+          git add -A metadata docs/templates
+          if git diff --cached --quiet; then echo "Dictionary already up to date"; exit 0; fi
+          branch="dictionary-sync-$(date +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -m "Sync the data dictionary from predictive-phenotyping"
+          git push -u origin "$branch"
+          gh pr create --title "Sync the data dictionary from predictive-phenotyping" \
+            --body "Copied predictive-phenotyping's dictionary into metadata/shared/, re-applied metadata/breeding_amendments.csv and rebuilt the upload templates. Check the validator result before merging."
