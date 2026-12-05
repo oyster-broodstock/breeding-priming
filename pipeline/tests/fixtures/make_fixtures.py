@@ -115,9 +115,9 @@ wb.save(os.path.join(dst, "field", "field_C1-VIMS-breeding_20271019.xlsx"))
 wb = load_workbook(os.path.join(src, "env", "env_C1-VIMS-breeding_20270721.xlsx"))
 wb["Deployments"]["H3"] = "VIMS-HOBO3_20270721.csv"     # misspelt logger file
 wb.save(os.path.join(dst, "env", "env_C1-VIMS-breeding_20270721.xlsx"))
-wb = load_workbook(os.path.join(src, "breeding", "breeding_C1-VIMS-breeding_v1.xlsx"))
+wb = load_workbook(os.path.join(src, "breeding", "breeding_C1-VIMS-breeding.xlsx"))
 wb["Families"]["C2"] = None                    # pair cross without a dam
-wb.save(os.path.join(dst, "breeding", "breeding_C1-VIMS-breeding_v1.xlsx"))
+wb.save(os.path.join(dst, "breeding", "breeding_C1-VIMS-breeding.xlsx"))
 wb = load_workbook(os.path.join(src, "priming", "priming_C1-VIMS-breeding_VIMS-PT001.xlsx"))
 wb["Priming events"]["F2"] = "25:00"           # not a clock time
 wb.save(os.path.join(dst, "priming", "priming_C1-VIMS-breeding_VIMS-PT001.xlsx"))

@@ -7,7 +7,7 @@ data/
   <NODE>/                          ARS, TAMU, VIMS
     <EXPERIMENT_ID>/               one per node per breeding cycle, e.g. C1-VIMS-breeding
       README.md
-      raw/                         what people upload; never edited after it is merged
+      raw/                         what people upload (fix a file by uploading it again with the same name; git keeps every version)
         breeding/  field/  env/  priming/
       processed/                   the standard tables, written by pipeline/build.Rmd; never edited by hand
   hub/
@@ -21,4 +21,4 @@ Conventions (Oyster CAP Data Dictionary, shared with predictive-phenotyping):
 - Workbooks: dates `YYYYMMDD`, times `HH:MM` local; the pipeline writes the dictionary's `YYYY-MM-DD`, ISO 8601 datetimes with offset, and UTC (`Z`) for sensor readings.
 - Records are flagged (`qc_flag`, `qartod_flag`), never deleted. A few mock rows carry flag 3 on purpose.
 - Only **Shared** fields belong in this repo. Restricted fields (exact `lat_dd`/`lon_dd`, `partner_code`, `storage_location`) stay `NA`; Confidential tables never appear.
-- A correction is a new version of the whole file (`_v2`), never an edit.
+- To correct a file, upload the corrected file with the same name: it replaces the old one, and git keeps the earlier version.

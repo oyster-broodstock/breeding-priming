@@ -7,14 +7,13 @@ output:
     code_folding: hide
 params:
   base: ""
-  allow_raw_changes: FALSE
 ---
 
 This notebook checks every upload in the repo against the Oyster CAP data dictionary and the upload rules. All rules come from `metadata/`: `data_dictionary.csv`, `tables.csv`, `vocab.csv` and the registries (`experiments.csv`, `sensors.csv`). It reads the uploads the same way the pipeline does (`build.Rmd`), so each problem points to the workbook, tab and Excel row (or the CSV line) to fix. The **[Result](#result)** section at the end lists every problem.
 
 **How to run it**
 
-- **RStudio:** open this file and click **Knit**. To also check that no merged raw file was changed, choose **Knit with Parameters** and set `base` to `origin/main`.
+- **RStudio:** open this file and click **Knit**. To also list merged raw files that were deleted, choose **Knit with Parameters** and set `base` to `origin/main`.
 - **Command line**, from the repo folder. The exit status is 1 if there are errors, which is how the pull-request check fails:
 
   ```bash
@@ -23,8 +22,7 @@ This notebook checks every upload in the repo against the Oyster CAP data dictio
 
 **Parameters**
 
-- `base`: a git ref such as `origin/main`. When set, any already-committed file in a `raw/` folder that was changed, renamed or deleted relative to `base` is an error. Raw data are write-once.
-- `allow_raw_changes`: when `TRUE`, or when the PR has the `raw-change-approved` label, those changes are reported as warnings instead.
+- `base`: a git ref such as `origin/main`. When set, a merged file in a `raw/` folder that was deleted relative to `base` is a warning (replacing a file with a corrected one of the same name is fine: git keeps the history).
 
 ERRORs fail the check; WARNINGs are reported but don't fail it.
 
@@ -269,7 +267,7 @@ for (i in seq_len(nrow(inv))) {
       err(p, paste0("Name it priming_", inv$experiment_dir[i], "_<trial_id>.xlsx, e.g. priming_", inv$experiment_dir[i], "_", toupper(inv$node_dir[i]), "-PT001.xlsx"))
     if (inv$wb_kind[i] == "priming" && grepl("^[A-Z]+-PT[0-9]{3}$", key) && sub("-.*", "", key) != toupper(inv$node_dir[i]))
       err(p, paste0("Trial ", key, " is another node's (trial IDs start with this folder's node)"))
-    if (inv$wb_kind[i] == "breeding" && nzchar(key)) err(p, paste0("Name it breeding_", inv$experiment_dir[i], "_v<n>.xlsx (one breeding workbook per experiment, no date)"))
+    if (inv$wb_kind[i] == "breeding" && nzchar(key)) err(p, paste0("Name it breeding_", inv$experiment_dir[i], ".xlsx (one breeding workbook per experiment, no date)"))
     next
   }
   if (k == "table") {
@@ -301,8 +299,8 @@ for (i in seq_len(nrow(inv))) {
   }
   if (s == "env" && grepl("(?i)\\.(hobo|dtf|xle|lev|bin|dat)$", f, perl = TRUE)) { err(p, "This is the logger program's own file, which can't be read. Export it as CSV (HOBOware: File > Export Table Data; HOBOconnect: Share > CSV) and upload that"); next }
   if (grepl("(?i)\\.(csv|xlsx|xls)$", f, perl = TRUE) && s != "env") {
-    err(p, paste0("File name not recognised. Use the ", s, " workbook (", c(breeding = "breeding_<EXP>_v<n>.xlsx", field = "field_<EXP>_<YYYYMMDD>.xlsx",
-              priming = "priming_<EXP>_<trial_id>.xlsx", sites = "sites_<EXP>_<YYYYMMDD>_v<n>.csv")[[s]],
+    err(p, paste0("File name not recognised. Use the ", s, " workbook (", c(breeding = "breeding_<EXP>.xlsx", field = "field_<EXP>_<YYYYMMDD>.xlsx",
+              priming = "priming_<EXP>_<trial_id>.xlsx", sites = "sites_<EXP>_<YYYYMMDD>_v1.csv")[[s]],
               ") or a standard table {table}_{EXPERIMENT_ID}_{YYYYMMDD}_v{n}.csv")); next
   }
   err(p, "Only the workbooks, standard tables, logger exports (env/) and daily records (priming/) belong in raw/. Put photos, PDFs and other files on Drive and link them from the README")
@@ -521,7 +519,7 @@ for (t in names(loaded)) {
   key <- do.call(paste, c(df[pk], sep = " | "))
   multi_file <- (duplicated(key) | duplicated(key, fromLast = TRUE)) & ave(df$.file, key, FUN = function(z) length(unique(z))) != "1"
   for (k in unique(key[multi_file]))
-    err(paste(unique(df$.file[key == k]), collapse = " & "), paste0("The same record (", k, ") is in more than one file. If one is a correction, upload it as the next version (_v2) of the same file"), field = paste(pk, collapse = "+"))
+    err(paste(unique(df$.file[key == k]), collapse = " & "), paste0("The same record (", k, ") is in more than one file. Keep it in one: to correct a file, upload it again with the same name instead of adding a second file"), field = paste(pk, collapse = "+"))
 }
 
 unverifiable <- character()
@@ -559,25 +557,22 @@ for (t in c(names(loaded), names(reg))) {
 ```
 
 
-# Raw files are write-once
+# Changes to merged raw files
 
-```{r write-once}
+Files are corrected by uploading them again with the same name; git keeps every earlier version, so replacing or renaming a merged raw file is fine. Deleting one is a warning, so the reviewer notices.
+
+```{r raw-changes}
 if (!is.null(base_ref)) {
-  allow <- isTRUE(params$allow_raw_changes) || tolower(Sys.getenv("ALLOW_RAW_CHANGES", "false")) == "true"
-  diff <- tryCatch(system2("git", c("-C", shQuote(root), "diff", "--name-status", "--no-renames", paste0(base_ref, "...HEAD"), "--", "data"),
+  diff <- tryCatch(system2("git", c("-C", shQuote(root), "diff", "--name-status", "--find-renames", paste0(base_ref, "...HEAD"), "--", "data"),
                            stdout = TRUE, stderr = TRUE), error = function(e) character())
   status <- attr(diff, "status")
   if (!is.null(status) && status != 0) {
-    warn("(git)", paste("Could not compare with", base_ref, "- raw-file immutability not checked"))
+    warn("(git)", paste("Could not compare with", base_ref, "- deleted raw files not checked"))
   } else {
     for (line in diff) {
-      st <- substr(line, 1, 1); p <- sub("^[A-Z][0-9]*\t", "", line)
-      if (st %in% c("M", "D") && grepl("^data/[^/]+/[^/]+/raw/", p)) {
-        msg <- paste0("Committed raw file was ", if (st == "M") "modified" else "deleted or renamed",
-                      ". Raw files are write-once: for a correction, upload the whole file again as the next version (_v2, _v3 ...). If this change is intended",
-                      " (e.g. renaming a misnamed file), a maintainer adds the 'raw-change-approved' label to the pull request and this becomes a warning")
-        if (allow) warn(p, paste(msg, "(allowed by the 'raw-change-approved' label)")) else err(p, msg)
-      }
+      p <- sub("^[A-Z][0-9]*\t", "", line)
+      if (substr(line, 1, 1) == "D" && grepl("^data/[^/]+/[^/]+/raw/", p))
+        warn(p, "This file was deleted (git keeps the old copy). If that was a mistake, upload it again; to correct a file, upload it with the same name instead")
     }
   }
 }
