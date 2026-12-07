@@ -10,7 +10,7 @@ One section per folder. Every template also has a **Start here** tab and a note 
 
 ## breeding/
 
-**File:** `breeding_C1-<NODE>-breeding_v1.xlsx` — one per cycle. As the cycle goes on, add rows and upload it again as `_v2`, `_v3` … (the newest one is used).
+**File:** `breeding_C1-<NODE>-breeding.xlsx` — one per cycle. As the cycle goes on, add rows and upload it again with the same name (it replaces the old one).
 
 | Tab | One row per | Notes |
 |---|---|---|
@@ -60,7 +60,7 @@ Trial ID = your node + `PT` + a number: `VIMS-PT002` (next free number in the [I
 **Your own records** — the robot reads:
 
 - **Word daily logs** like the VIMS *Priming Temperature Test – Daily Log* ([blank form](templates/priming_daily_log_TEMPLATE.docx)): the date, each tank's temperature and time, when oysters went in and came out, initials, feeding, and the notes. One file per day: `VIMS-PT002_daily_log_20261201.docx`.
-- **Spreadsheets with one row per tank per day** like the ARS data sheet: columns such as *Day, Date, Treatment/Tank, Temp Check 1, Temp Check 2, Mortality?, Notes*. Rows for days not recorded yet are skipped. Name it `ARS-PT002_data_sheet.xlsx`; when you add days, upload it again as `_v2`.
+- **Spreadsheets with one row per tank per day** like the ARS data sheet: columns such as *Day, Date, Treatment/Tank, Temp Check 1, Temp Check 2, Mortality?, Notes*. Rows for days not recorded yet are skipped. Name it `ARS-PT002_data_sheet.xlsx`; when you add days, upload it again with the same name.
 
 Fill in the Trial and Tanks tabs once; then each day just upload the day's log. The data report shows each tank's temperature against its target, hours in the tank and deaths.
 

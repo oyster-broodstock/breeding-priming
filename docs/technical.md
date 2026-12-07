@@ -52,7 +52,7 @@ metadata/ID_LOG.md                                      pipeline/id_log.Rmd
 
 Every row keeps `.file` (`path::Tab`) and `.row` (the Excel row), so the validator's messages point at the cell people typed.
 
-**Versions.** The newest version of each workbook (per date or trial), of each priming record file (by name, `_v<n>` before the extension) and of each standard table (per date) is used; older versions stay in `raw/` as the record. The breeding workbook has one series per experiment, so its newest version is the whole truth.
+**Versions.** Files are corrected in place: upload the file again with the same name, and git keeps the history. A `_v<n>` suffix is still understood but not needed: the newest version of each workbook (per date or trial), of each priming record file (by name, `_v<n>` before the extension) and of each standard table (per date) is used; older versions stay in `raw/` as the record. The breeding workbook has one series per experiment, so its newest version is the whole truth.
 
 **Loggers.** Each Deployments row names a logger file in the same `raw/env/` folder. `read_logger()` finds the header (the first line with a date/time column and a parameter column), maps column names to `env_parameter` codes (`PARAM_RULES`), converts °F and feet, and works out the clock: from the header (`GMT-04:00`, `(EDT)`, `UTC`), else `logger_clock` on the Deployments row, else the node's local time (with a warning). Readings outside the deployment window are dropped and counted in the deployment's `notes`. `qartod()` then flags each reading (worst of: gross range 4, suspect range 3, spike 3, flat line 3, missing 9); limits are at the top of the *Automatic quality tests* section of `loggers.Rmd`. Handheld readings get the range test only. Each env workbook's readings go into their own `env_timeseries_<EXP>_<workbook date>_v1.csv`, so no file grows past GitHub's limits.
 
@@ -90,7 +90,7 @@ The dictionary is **shared with predictive-phenotyping**, which is its home: the
 - **Every field** (from the dictionary): required, restricted tier, type, vocabulary, ID pattern, range, length; duplicate keys; `qc_flag` 3/4 explained in `notes`.
 - **Breeding-priming rules:** IDs carry the folder's node and the experiment's cycle; broodstock node and cycle; pair crosses have dam and sire, batch crosses `parent_ids`; dam female, sire male, parents conditioned before the spawn (warnings); unit IDs contain their site; units deployed after the spawn, with the family's priming treatment (warning); counts after deployment and before retrieval, live count never up, full counts add up (warning); measurements after deployment; priming tank-days on a tank of the trial's Tanks tab, within the trial's dates and matching `day_number` (warnings), tank temperatures within 2 °C of target (warning), deaths no more than the oysters in the tank, both in and out times written (warning); a calibration within 30 days of each deployment, ≤ 10 % of a logger's readings flagged (warnings).
 - **Keys and links:** primary keys unique across files; every reference found, except a sensor not yet in `metadata/sensors.csv`, which is a warning for the data manager (sites in the hub list, sensors in the registry, families, broodstock, units, priming trials, `ebv.subject_id` by `subject_type`).
-- **Write-once:** a merged raw file changed or deleted is an error unless the PR has the `raw-change-approved` label.
+- **Changes to merged raw files:** replacing a file (same name) is fine, since git keeps every version; renaming is fine; deleting one is a warning, so the reviewer notices.
 
 Known, accepted warnings go in `metadata/known_warnings.csv`.
 
@@ -100,8 +100,7 @@ Known, accepted warnings go in `metadata/known_warnings.csv`.
 2. **Secrets** (Settings → Secrets and variables → Actions):
    - `REPORTS_TOKEN`: a fine-grained personal access token with *Contents: read and write* on this repo, so the reports workflow's commits re-run the validator.
    - `DICTIONARY_TOKEN`: if predictive-phenotyping is private, a token with *Contents: read* on it (and *Contents* + *Pull requests* write here, so the sync pull request runs its checks).
-3. **Label** `raw-change-approved` (Issues → Labels), for deliberate changes to merged raw files.
-4. **Actions permissions** (Settings → Actions → General): *Read and write permissions*, and *Allow GitHub Actions to create and approve pull requests* (for the dictionary sync).
+3. **Actions permissions** (Settings → Actions → General): *Read and write permissions*, and *Allow GitHub Actions to create and approve pull requests* (for the dictionary sync).
 
 ## 5. Verification
 

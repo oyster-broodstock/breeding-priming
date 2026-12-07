@@ -60,9 +60,8 @@ Stuck? Post the link to your pull request in the project Slack channel.
 
 ## Rules worth knowing
 
-- **One file, one name.** Don't change a file's name after uploading it.
-- **Fixing something already merged:** upload the whole file again with `_v2` at the end (`field_C1-VIMS-breeding_20271019_v2.xlsx`). Never edit the old one.
-- **The breeding workbook grows** over the cycle: add rows to your copy and upload it again as `_v2`, `_v3` …
+- **One file, one name.** To fix or add to a file, even one merged long ago, upload it again **with the same name**: it replaces the old one, and GitHub keeps every earlier version.
+- **The breeding workbook grows** over the cycle: add rows to your copy and upload it again with the same name.
 - **New logger or meter?** Just use it; the robot will remind the data manager to register it.
 - **New priming trial?** Its ID is your node + `PT` + the next number in the [ID log](../metadata/ID_LOG.md), e.g. `VIMS-PT003`.
 - **Photos, scans, notebooks, `.hobo` files:** Drive, not GitHub.
