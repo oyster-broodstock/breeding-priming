@@ -454,7 +454,7 @@ build_experiment <- function(root, node_dir, exp, dd = read_dictionary(root), sp
 # Every experiment folder that has a raw/ folder: data.frame(node_dir, experiment)
 experiment_dirs <- function(root) {
   inv <- list_data_files(root)
-  d <- unique(inv[inv$stage %in% "raw" & inv$depth >= 4, c("node_dir", "experiment_dir")])
+  d <- unique(inv[inv$stage %in% "raw" & inv$depth >= 4 & !inv$experiment_dir %in% PROTOCOLS_DIR, c("node_dir", "experiment_dir")])
   d[order(d$node_dir, d$experiment_dir), ]
 }
 ```

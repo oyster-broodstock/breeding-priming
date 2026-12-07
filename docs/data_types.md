@@ -68,6 +68,14 @@ Fill in the Trial and Tanks tabs once; then each day just upload the day's log. 
 
 ---
 
+## protocols/ (in your node's folder)
+
+**Where:** `data/<NODE>/protocols/`, directly in your node's folder (not inside an experiment): protocols are used across cycles.
+
+**What:** the protocols your node follows, in any format (Word, PDF, Excel, Markdown): priming, broodstock conditioning, spawning and crosses, field deployment and counts, logger deployment and calibration. Name each clearly, no spaces: `VIMS_broodstock_conditioning_protocol.pdf`. A new version: upload it with the same name, and write the version and date inside the document. Point to it from a priming trial by writing its file name in the Trial tab's `protocol` column. Each experiment's data report lists the node's protocols.
+
+---
+
 ## Standard tables instead of a tab
 
 Any tab can instead be uploaded as a CSV with exactly the data dictionary's columns (templates in [`templates/`](templates/), e.g. `ebv_TEMPLATE.csv`), in the same folder, named `<table>_C1-<NODE>-breeding_<YYYYMMDD>_v1.csv`. Dates in these files are `YYYY-MM-DD`. Useful for tables exported from your own database.

@@ -24,6 +24,8 @@ Your files go in `data/<your node>/C1-<your node>-breeding/raw/<folder>/`, e.g. 
 - `raw` is where **you** put files (`processed` is made by the robot: don't touch);
 - the last folder is the **kind of data**: `breeding`, `field`, `env` or `priming`.
 
+**Protocols** (priming, breeding, field, logger … in any format, e.g. Word or PDF) go in your node's own folder, `data/<your node>/protocols/`, e.g. `data/VIMS/protocols/VIMS_priming_temperature_test_protocol.docx`. Updating one? Upload it again with the same name.
+
 Dates in file names are always `YYYYMMDD` (`20271019` = 19 Oct 2027). Full explanation with pictures: [upload guide §2](docs/upload_guide.md#2-how-the-folders-are-organized-and-named).
 
 | Folder | What goes in it | Name it |
@@ -46,7 +48,7 @@ The project is just starting, so **share your data in whatever format you have**
 | `breeding/` | Anything about the **parents and crosses**: broodstock lists (IDs, source, sex, size, conditioning tank), spawning and cross records (which dam × sire, dates, larvae set), tagged-offspring lists, **EBVs** |
 | `field/` | Anything from **grow-out sites**: what was deployed where (bags, cages, gear, numbers stocked, dates), survival counts, shell lengths and weights |
 | `env/` | **Site environment**: logger and sonde files, readings taken by hand (YSI, refractometer), sensor calibrations, notes on where each logger was and when |
-| `priming/` | **Priming trials**: tank set-ups and target conditions, daily logs (temperatures, oysters in/out, feeding), mortality, priming protocols and exposure records |
+| `priming/` | **Priming trials**: tank set-ups and target conditions, daily logs (temperatures, oysters in/out, feeding), mortality and exposure records (the protocol itself goes in your node's `protocols/` folder) |
 
 Use a clear file name with your node and the date (e.g. `VIMS_broodstock_list_20261207.xlsx`). The robot will note *"not in a template format"*: that's just a reminder, not a problem. These files are kept safely but don't appear in the shared tables or the data report until they're in a template, so **please use the templates when you can**.
 
