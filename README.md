@@ -10,14 +10,21 @@ Where the ARS, TAMU and VIMS nodes share their broodstock, priming, field and en
 |---|---|---|
 | **1** | **Use the template** for your kind of data if you can (your own format is fine for now, [see below](#no-template-thats-ok-for-now)) | [breeding](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/breeding_TEMPLATE.xlsx) · [field](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/field_TEMPLATE.xlsx) · [env](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/env_TEMPLATE.xlsx) · [priming](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/priming_TEMPLATE.xlsx) |
 | **2** | **Name the file** as shown in the table below (your own files: any clear name) | |
-| **3** | **Upload it** to your folder: on this website, with GitHub Desktop or in a terminal | 📘 [Upload guide](docs/upload_guide.md): [website](docs/upload_guide.md#3a-github-website) · [GitHub Desktop](docs/upload_guide.md#3b-github-desktop) · [terminal](docs/upload_guide.md#3c-terminal) |
-| **4** | **Read the robot's comment** and fix anything it lists | [Fixing problems](docs/upload_guide.md#5-if-the-robot-finds-a-problem) |
+| **3** | **Upload it** to your folder: on this website, with GitHub Desktop or in a terminal | 📘 [Upload guide](docs/upload_guide.md): [website](docs/upload_guide.md#4a-github-website-recommended) · [GitHub Desktop](docs/upload_guide.md#4b-github-desktop) · [terminal](docs/upload_guide.md#4c-terminal) |
+| **4** | **Read the robot's comment** and fix anything it lists | [Fixing problems](docs/upload_guide.md#7-if-the-robot-finds-a-problem) |
 
 The data manager then checks it and adds it to the shared data. That's all.
 
 ## Which folder, which name
 
-Your folder: `data/<your node>/C1-<your node>-breeding/raw/<folder>/`, e.g. `data/VIMS/C1-VIMS-breeding/raw/field/`
+Your files go in `data/<your node>/C1-<your node>-breeding/raw/<folder>/`, e.g. `data/VIMS/C1-VIMS-breeding/raw/field/`:
+
+- `VIMS` is your **node** (ARS, TAMU or VIMS);
+- `C1-VIMS-breeding` is the **experiment**: **C1 = cycle 1 (year 1)** of the project, your node, and your breeding program. Next year is `C2-VIMS-breeding`; the data manager sets these up;
+- `raw` is where **you** put files (`processed` is made by the robot: don't touch);
+- the last folder is the **kind of data**: `breeding`, `field`, `env` or `priming`.
+
+Dates in file names are always `YYYYMMDD` (`20271019` = 19 Oct 2027). Full explanation with pictures: [upload guide §2](docs/upload_guide.md#2-how-the-folders-are-organized-and-named).
 
 | Folder | What goes in it | Name it |
 |---|---|---|
@@ -54,6 +61,6 @@ Ask in the project Slack channel, with the link to your upload (pull request). C
 - **Results:** each experiment's data report, with figures, is in [`outputs/data_reports/`](outputs/data_reports/); summary tables in `outputs/analysis/`.
 - **Data in R:** `source(knitr::purl("pipeline/oystercap.Rmd", output = tempfile(), quiet = TRUE)); surv <- load_table("field_survival")`. Your own scripts go in [`analyses/`](analyses/README.md).
 - **IDs** in use and the next free ones: [ID log](metadata/ID_LOG.md). **Columns:** [data dictionary](metadata/data_dictionary.csv) (shared with predictive-phenotyping) and [allowed values](metadata/vocab.csv).
-- **How it works** (pipeline, dictionary, rules, repo setup): [technical guide](docs/technical.md). Uploading with GitHub Desktop or a terminal: [upload guide §3](docs/upload_guide.md#3-upload-pick-your-way).
+- **How it works** (pipeline, dictionary, rules, repo setup): [technical guide](docs/technical.md). Uploading with GitHub Desktop or a terminal: [upload guide §3](docs/upload_guide.md#4-upload-pick-one-way).
 
 </details>
