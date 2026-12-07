@@ -1,6 +1,6 @@
 # Oyster CAP: breeding and priming data
 
-Where the ARS, TAMU and VIMS nodes share their broodstock, priming, field and environmental data. You upload your files on the GitHub website; a robot checks them and tells you if anything needs fixing.
+Where the ARS, TAMU and VIMS nodes share their broodstock, priming, field and environmental data. You upload your files on the GitHub website (or with GitHub Desktop or a terminal); a robot checks them and tells you if anything needs fixing.
 
 > **MOCK DATA:** everything in `data/` is test data for now.
 
@@ -8,10 +8,10 @@ Where the ARS, TAMU and VIMS nodes share their broodstock, priming, field and en
 
 | | Step | |
 |---|---|---|
-| **1** | **Get the template** for your kind of data and fill it in | [breeding](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/breeding_TEMPLATE.xlsx) · [field](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/field_TEMPLATE.xlsx) · [env](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/env_TEMPLATE.xlsx) · [priming](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/priming_TEMPLATE.xlsx) |
-| **2** | **Name the file** as shown in the table below | |
-| **3** | **Upload it** to your folder on this website | 📘 [Upload guide](docs/upload_guide.md) (one page) |
-| **4** | **Read the robot's comment** and fix anything it lists | [Fixing problems](docs/upload_guide.md#if-the-robot-finds-a-problem) |
+| **1** | **Use the template** for your kind of data if you can (your own format is fine for now, [see below](#no-template-thats-ok-for-now)) | [breeding](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/breeding_TEMPLATE.xlsx) · [field](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/field_TEMPLATE.xlsx) · [env](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/env_TEMPLATE.xlsx) · [priming](https://github.com/oyster-broodstock/breeding-priming/raw/main/docs/templates/priming_TEMPLATE.xlsx) |
+| **2** | **Name the file** as shown in the table below (your own files: any clear name) | |
+| **3** | **Upload it** to your folder: on this website, with GitHub Desktop or in a terminal | 📘 [Upload guide](docs/upload_guide.md): [website](docs/upload_guide.md#3a-github-website) · [GitHub Desktop](docs/upload_guide.md#3b-github-desktop) · [terminal](docs/upload_guide.md#3c-terminal) |
+| **4** | **Read the robot's comment** and fix anything it lists | [Fixing problems](docs/upload_guide.md#5-if-the-robot-finds-a-problem) |
 
 The data manager then checks it and adds it to the shared data. That's all.
 
@@ -26,9 +26,22 @@ Your folder: `data/<your node>/C1-<your node>-breeding/raw/<folder>/`, e.g. `dat
 | `env/` | Logger files as exported, plus the env workbook (where each logger was, readings by hand, calibrations) | `env_C1-VIMS-breeding_20271019.xlsx` (the download day); logger files keep any name |
 | `priming/` | The priming workbook for each trial, plus your own daily logs or data sheets **as they are** (Word, Excel) | `priming_C1-VIMS-breeding_VIMS-PT002.xlsx`; your files start with the trial ID: `VIMS-PT002_daily_log_20261201.docx` |
 
-Not sure? Upload it anyway: the robot will tell you exactly what to change. Photos and scans go on Drive, not here.
+Not sure? Upload it anyway: the robot will tell you exactly what to change. Photos go on Drive, not here.
 
 What each workbook tab and column means: [what to upload](docs/data_types.md).
+
+## No template? That's OK for now
+
+The project is just starting, so **share your data in whatever format you have**: your own spreadsheets, Word logs, logger files, PDFs. Just put each file in the right folder:
+
+| Folder | Put here |
+|---|---|
+| `breeding/` | Anything about the **parents and crosses**: broodstock lists (IDs, source, sex, size, conditioning tank), spawning and cross records (which dam × sire, dates, larvae set), tagged-offspring lists, **EBVs** |
+| `field/` | Anything from **grow-out sites**: what was deployed where (bags, cages, gear, numbers stocked, dates), survival counts, shell lengths and weights |
+| `env/` | **Site environment**: logger and sonde files, readings taken by hand (YSI, refractometer), sensor calibrations, notes on where each logger was and when |
+| `priming/` | **Priming trials**: tank set-ups and target conditions, daily logs (temperatures, oysters in/out, feeding), mortality, priming protocols and exposure records |
+
+Use a clear file name with your node and the date (e.g. `VIMS_broodstock_list_20261207.xlsx`). The robot will note *"not in a template format"*: that's just a reminder, not a problem. These files are kept safely but don't appear in the shared tables or the data report until they're in a template, so **please use the templates when you can**.
 
 ## Help
 
@@ -41,6 +54,6 @@ Ask in the project Slack channel, with the link to your upload (pull request). C
 - **Results:** each experiment's data report, with figures, is in [`outputs/data_reports/`](outputs/data_reports/); summary tables in `outputs/analysis/`.
 - **Data in R:** `source(knitr::purl("pipeline/oystercap.Rmd", output = tempfile(), quiet = TRUE)); surv <- load_table("field_survival")`. Your own scripts go in [`analyses/`](analyses/README.md).
 - **IDs** in use and the next free ones: [ID log](metadata/ID_LOG.md). **Columns:** [data dictionary](metadata/data_dictionary.csv) (shared with predictive-phenotyping) and [allowed values](metadata/vocab.csv).
-- **How it works** (pipeline, dictionary, rules, repo setup): [technical guide](docs/technical.md). Other ways to upload (GitHub Desktop, terminal): [upload guide, last section](docs/upload_guide.md#other-ways-to-upload).
+- **How it works** (pipeline, dictionary, rules, repo setup): [technical guide](docs/technical.md). Uploading with GitHub Desktop or a terminal: [upload guide §3](docs/upload_guide.md#3-upload-pick-your-way).
 
 </details>

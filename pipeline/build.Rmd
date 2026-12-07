@@ -361,8 +361,8 @@ build_experiment <- function(root, node_dir, exp, dd = read_dictionary(root), sp
     trials <- tabs$priming_trials
     pr <- function(level, msg, file = f$path, row = "", field = "") probs[nrow(probs) + 1, ] <<- list(level, file, row, field, msg)
     if (is.null(trials) || !trial %in% trials$trial_id) {
-      pr("ERROR", paste0("Trial ", trial, " is not on the Trial tab of a priming workbook in this folder. Upload priming_", exp, "_", trial,
-                         ".xlsx with the trial's Trial and Tanks tabs (the file name's first part is the trial ID)")); next
+      pr("WARNING", paste0("Kept as uploaded but not read: trial ", trial, " has no priming workbook in this folder yet. That's fine for now; to have it read, ",
+                           "add priming_", exp, "_", trial, ".xlsx with the trial's Trial and Tanks tabs")); next
     }
     docx <- grepl("(?i)\\.docx$", f$file, perl = TRUE)
     r <- tryCatch(if (docx) read_daily_log(path) else read_tank_sheets(path), error = function(e) e)

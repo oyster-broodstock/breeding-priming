@@ -2,6 +2,8 @@
 
 One section per folder. Every template also has a **Start here** tab and a note on each column (hover over the column name).
 
+> **Not using a template yet?** That's fine while the project starts up: upload your own files to the right folder ([what goes in each](../README.md#no-template-thats-ok-for-now)). They're kept as uploaded; only template files are read into the shared tables and the data report, so please switch to the templates when you can.
+
 [← Back to the main page](../README.md) · [Upload guide](upload_guide.md)
 
 **In every workbook:** yellow columns must be filled in, orange ones when they apply, grey ones are optional (some are filled in for you). Dates `YYYYMMDD`, times `HH:MM` (24 h, local time). Numbers without units. Leave a cell empty if it wasn't measured. `qc_flag`: leave empty if all is fine, `3` = suspect, `4` = bad (say why in `notes`).
