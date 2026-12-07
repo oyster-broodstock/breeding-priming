@@ -48,6 +48,8 @@ STREAMS <- list(
   priming   = c("priming_trials", "priming_tanks", "priming_tank_days", "priming_days", "priming_events"),
   sites     = c("sites"))
 NODE_STREAMS <- c("breeding", "field", "env", "priming")
+# Each node's protocols (Word, PDF ...), kept as they are, in data/<NODE>/protocols/ (not inside an experiment)
+PROTOCOLS_DIR <- "protocols"
 HUB_STREAMS  <- c("sites")
 
 # Standard table: {table}_{EXPERIMENT_ID}_{YYYYMMDD}_v{n}.csv

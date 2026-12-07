@@ -385,6 +385,10 @@ for (i in seq_len(nrow(exps))) {
               if (!is.null(T$priming_daily_log) && any(T$priming_daily_log$trial_id == tr)) c("Daily log:", "", md_table(T$priming_daily_log[T$priming_daily_log$trial_id == tr, -1]), "") else character())
   }
   if (!is.null(b$tables$sites)) md <- c(md, "## Sites", "", md_table(b$tables$sites[, c("site_id", "site_name", "region", "node", "site_type", "waterbody", "lat_public", "lon_public")]), "")
+  prot <- list.files(file.path(root, "data", nd, PROTOCOLS_DIR), recursive = TRUE)
+  prot <- prot[!grepl("(^|/)(README\\.md|\\.DS_Store|\\.gitkeep)$", prot)]
+  if (length(prot)) md <- c(md, sprintf("## %s protocols on file", nd), "",
+                            sprintf("- [%s](../../../../data/%s/%s/%s)", prot, nd, PROTOCOLS_DIR, utils::URLencode(prot)), "")
   md <- c(md, "## Files", "", sprintf("- Standard tables: [`data/%s/%s/processed/`](../../../../data/%s/%s/processed/)", nd, exp, nd, exp),
           sprintf("- Summary tables: %s", paste(sprintf("[`%s`](../../../analysis/%s/%s/tables/%s_%s.csv)", names(T), nd, exp, names(T), exp), collapse = ", ")), "")
   writeLines(enc2utf8(md), file.path(rep_dir, paste0(rep_name, ".md")), useBytes = TRUE)

@@ -85,6 +85,7 @@ The dictionary is **shared with predictive-phenotyping**, which is its home: the
 
 `validate.Rmd` reads every experiment with `build_experiment()` and then checks:
 
+- **Protocols:** `data/<NODE>/protocols/` (nodes only, any depth) holds any document, kept as it is and not read; only videos and files over 50 MB are errors. The data report lists the node's protocols.
 - **Free-form files (early in the project):** any file in `raw/<folder>/` that isn't a template workbook, standard table, named logger export or trial record (an own-format spreadsheet, a Word log without a trial ID, a PDF, a `.hobo` file) is a warning, *not in a template format*: kept, but not read. Photos and videos are errors (Drive). A priming record whose trial has no priming workbook yet is also kept with a warning. To make templates required later, turn `warn(p, FREE_MSG)` in the layout chunk of `validate.Rmd` back into an error.
 - **Layout:** files only in `raw/<folder>/` (nodes: `breeding`, `field`, `env`, `priming`; hub: `sites`) and `processed/`; workbook names and folders match; standard tables in their folder; logger files only in `env/`; priming records only in `priming/`, named with a trial ID of the folder's node; no photos or videos; nothing over 50 MB; README and registration of each experiment.
 - **Reading:** missing columns, unreadable workbooks or CSVs, logger files missing, unreadable or with no readings in the window, unknown logger clocks, logger files nobody names.

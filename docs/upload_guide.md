@@ -41,6 +41,7 @@ All data live in the `data` folder. It is organized like a set of nested boxes:
 ```
 data/                                   all the project's data
 └── VIMS/                               1. your node: ARS, TAMU or VIMS
+    ├── protocols/                         your node's protocols (Word, PDF …): see below
     └── C1-VIMS-breeding/               2. the experiment: cycle 1 of VIMS's breeding program
         ├── README.md                      a description of the experiment (the data manager writes it)
         ├── raw/                        3. what people upload: YOU PUT FILES HERE
@@ -70,7 +71,9 @@ So each node has one experiment folder per cycle. You never create or rename the
 | `breeding/` | Anything about the **parents and crosses**: broodstock lists, spawning and cross records, tagged offspring, EBVs |
 | `field/` | Anything from the **grow-out sites**: bags/cages put out, gear, survival counts, shell lengths and weights |
 | `env/` | **Site environment**: logger and sonde files, readings taken by hand (YSI, refractometer), sensor calibrations |
-| `priming/` | **Priming trials**: tank set-ups and targets, daily logs (temperatures, oysters in/out, feeding), mortality, priming protocols |
+| `priming/` | **Priming trials**: tank set-ups and targets, daily logs (temperatures, oysters in/out, feeding), mortality, exposure records (the protocol itself goes in `protocols/`) |
+
+**The `protocols` folder** sits directly in your node's folder (`data/VIMS/protocols/`), not inside an experiment, because a protocol is used across cycles. Put there the protocols your node follows: priming, broodstock conditioning, spawning and crosses, field deployment and counts, logger deployment and calibration … in any format (Word, PDF, Excel). Name each one clearly, no spaces: `VIMS_priming_temperature_test_protocol.docx`. To update a protocol, upload the new version with the same name (write the version and date inside the document).
 
 **How to read a file name.** Template files are named from parts joined by `_` (underscore), with no spaces:
 
@@ -249,6 +252,18 @@ The examples use **VIMS** and cycle **C1**: put in your own node instead (`ARS` 
   git add data/VIMS/C1-VIMS-breeding/raw/priming/ && git commit -m "VIMS-PT002 trial workbook and day 1 log" && git push -u origin HEAD && gh pr create --fill --base main
   ```
 
+### Protocols
+
+- **Upload:** your protocol document in any format (Word, PDF, Excel), named clearly with no spaces: `VIMS_priming_temperature_test_protocol.docx`. A new version: upload it again with the **same name**.
+- **Website:** `data` → `VIMS` → `protocols` → **Add file** → **Upload files**
+- **Terminal:**
+  ```bash
+  git switch main && git pull && git switch -c vims-protocol-priming
+  cp ~/Downloads/VIMS_priming_temperature_test_protocol.docx data/VIMS/protocols/
+  git add data/VIMS/protocols/ && git commit -m "VIMS priming temperature test protocol" && git push -u origin HEAD && gh pr create --fill --base main
+  ```
+- **Tip:** in a priming workbook's **Trial** tab, write the protocol's file name in the `protocol` column, so the trial points to the protocol it followed.
+
 ### Anything else, in your own format
 
 - **Upload:** your own file (spreadsheet, Word document, PDF), with a clear name, no spaces: `VIMS_broodstock_list_20261207.xlsx`. Choose the folder with the table in [section 2](#2-how-the-folders-are-organized-and-named). The robot will add a reminder, *"not in a template format"*: nothing to fix.
@@ -309,7 +324,7 @@ Stuck? Post the link to your pull request (copy it from your browser's address b
 ## 8. Rules worth knowing
 
 - **One file, one name.** To fix or add to a file, even one merged long ago, upload it again **with the same name**: it replaces the old one, and GitHub keeps every earlier version.
-- **Never create, rename or delete the node or experiment folders.** Ask the data manager.
+- **Never create, rename or delete the node, experiment or protocols folders.** Ask the data manager.
 - **One upload = one pull request.** Several files from the same day can go in one upload.
 - **New logger or meter?** Just use it; the robot will remind the data manager to register it.
 - **Photos and videos:** Drive, not GitHub. Other files (your own spreadsheets, Word logs, PDFs) are welcome here for now.

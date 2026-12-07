@@ -224,6 +224,7 @@ if (!is.null(experiments)) {
 data/<NODE>/<EXPERIMENT_ID>/README.md
 data/<NODE>/<EXPERIMENT_ID>/raw/<folder>/<file>     folder: breeding, field, env, priming   (hub: sites)
 data/<NODE>/<EXPERIMENT_ID>/processed/<file>        written by pipeline/build.Rmd
+data/<NODE>/protocols/<file>                         the node's protocols, any document format (not checked)
 ```
 
 In each `raw/<folder>/`:
@@ -244,6 +245,12 @@ FREE_MSG <- paste("Not in a template format, so it is kept as uploaded (that's f
 for (i in seq_len(nrow(inv))) {
   p <- inv$path[i]; st <- inv$stage[i]; dep <- inv$depth[i]; f <- inv$file[i]
   if (f == "README.md" && dep %in% 1:3) next
+  if (inv$experiment_dir[i] %in% PROTOCOLS_DIR && dep >= 3) {    # data/<NODE>/protocols/: any document, kept as it is
+    if (!inv$node_dir[i] %in% NODES) err(p, paste0("Protocols go in a node's folder: data/<NODE>/protocols/ (", paste(NODES, collapse = ", "), ")"))
+    else if (file.info(file.path(root, p))$size / 1024^2 > MAX_MB) err(p, sprintf("File is over %d MB; put it on Drive and link it from data/%s/protocols/README.md", MAX_MB, inv$node_dir[i]))
+    else if (grepl("(?i)\\.(mp4|mov|avi)$", f, perl = TRUE)) err(p, "Videos go on Drive; link them from the protocols README")
+    next
+  }
   if (dep == 3 && grepl("(?i)readme.*\\.md$", f, perl = TRUE)) { err(p, "Name the experiment README exactly README.md"); next }
   if (dep < 4 || !st %in% c("raw", "processed")) { err(p, "File is in the wrong place. Uploads go in data/<NODE>/<EXPERIMENT_ID>/raw/<folder>/"); next }
   if (st == "processed") {
@@ -299,7 +306,7 @@ for (i in seq_len(nrow(inv))) {
   warn(p, FREE_MSG)
 }
 
-exp_dirs <- unique(inv[inv$depth >= 3, c("node_dir", "experiment_dir")])
+exp_dirs <- unique(inv[inv$depth >= 3 & !inv$experiment_dir %in% PROTOCOLS_DIR, c("node_dir", "experiment_dir")])
 for (i in seq_len(nrow(exp_dirs))) {
   nd <- exp_dirs$node_dir[i]; ed <- exp_dirs$experiment_dir[i]; p <- file.path("data", nd, ed)
   if (!nd %in% c(NODES, "hub")) { err(p, paste0("Unknown node folder '", nd, "' (", paste(c(NODES, "hub"), collapse = ", "), ")")); next }
