@@ -5,7 +5,7 @@
 ```
 data/
   <NODE>/                          ARS, TAMU, VIMS
-    <EXPERIMENT_ID>/               one per node per breeding cycle, e.g. C1-VIMS-breeding
+    <EXPERIMENT_ID>/               one per node per breeding cycle, e.g. C1-VIMS-breeding (C1 = cycle 1, i.e. year 1)
       README.md
       raw/                         what people upload (fix a file by uploading it again with the same name; git keeps every version)
         breeding/  field/  env/  priming/

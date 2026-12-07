@@ -694,8 +694,8 @@ mine <- if (length(changed)) {
 repo <- Sys.getenv("GITHUB_REPOSITORY", ""); sha <- Sys.getenv("HEAD_SHA", Sys.getenv("GITHUB_SHA", ""))
 server <- Sys.getenv("GITHUB_SERVER_URL", "https://github.com")
 run_url <- if (nzchar(repo)) sprintf("%s/%s/actions/runs/%s", server, repo, Sys.getenv("GITHUB_RUN_ID")) else ""
-guide <- if (nzchar(repo)) sprintf("%s/%s/blob/main/docs/upload_guide.md#5-if-the-robot-finds-a-problem", server, repo) else "docs/upload_guide.md#5-if-the-robot-finds-a-problem"
-fix_link <- if (nzchar(repo)) sprintf("%s/%s/blob/main/docs/upload_guide.md#5-if-the-robot-finds-a-problem", server, repo) else "docs/upload_guide.md#5-if-the-robot-finds-a-problem"
+guide <- if (nzchar(repo)) sprintf("%s/%s/blob/main/docs/upload_guide.md#7-if-the-robot-finds-a-problem", server, repo) else "docs/upload_guide.md#7-if-the-robot-finds-a-problem"
+fix_link <- if (nzchar(repo)) sprintf("%s/%s/blob/main/docs/upload_guide.md#7-if-the-robot-finds-a-problem", server, repo) else "docs/upload_guide.md#7-if-the-robot-finds-a-problem"
 esc <- function(s) gsub("\n", " ", gsub("|", "\\|", s, fixed = TRUE))
 where_cell <- function(i) {
   f <- issues$file[i]; tab <- if (grepl("::", f)) sub("^.*::", "", f) else NA; p <- sub("::[^/]*$", "", f)
