@@ -148,13 +148,13 @@ check("Excel-mangled date, with the workbook's date format in the message", has(
 check("Misspelt logger file", has("::Deployments", "is not in raw/env/"))
 check("Pair cross without a dam", has("::Families", "A pair cross needs dam_id and sire_id"))
 check("Unreadable clock time", has("::Priming", "clock time"))
-check("Photo in raw/", has("photo.jpg", "Put photos, PDFs"))
+check("Photo in raw/", has("photo.jpg", "Photos and videos go on Drive"))
 check("Standard table in the wrong folder", has("field/priming_tanks_", "belongs in raw/priming/"))
 check("Daily log with a tank not on the Tanks tab", has("VIMS-PT002_daily_log_20261206.docx", "Tank not on the Tanks tab of trial VIMS-PT002"))
-check("Daily log without the trial ID in its name", has("daily_log_20261207.docx", "Start the file name with the trial ID"))
-check("Scanned notebook page", has("notebook_page_scan.pdf", "Scans and photos of notebook pages go on Drive"))
+check("A file not in a template format is kept, with a warning", has("daily_log_20261207.docx", "Not in a template format", "WARNING") && !has("daily_log_20261207.docx", ""))
+check("A PDF is kept, with a warning", has("notebook_page_scan.pdf", "Not in a template format", "WARNING"))
 check("No errors outside the broken experiment", !any(iss$level == "ERROR" & !grepl("C1-VIMS-breeding", iss$file)))
-check("Unused logger file warned about", has("VIMS-HOBO03_20270721.csv", "not named in any", "WARNING"))
+check("Unused logger file warned about", has("VIMS-HOBO03_20270721.csv", "Not named on an env workbook", "WARNING"))
 unlink(tmp, recursive = TRUE)
 ```
 

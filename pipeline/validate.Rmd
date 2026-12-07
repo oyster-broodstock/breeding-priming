@@ -233,11 +233,14 @@ In each `raw/<folder>/`:
 - in `env/` only, the **logger files** as exported (`.csv`, `.txt`, `.tsv`, `.xlsx`, `.xls`), each named in a Deployments row;
 - in `priming/` only, the node's own **daily logs and data sheets** (`.docx`, `.xlsx`, `.xls`, `.csv`), named with the trial ID first (`VIMS-PT002_daily_log_20261201.docx`).
 
-Anything else (photos, scanned notebook pages, PDFs, binary logger files such as `.hobo`) is an error: put it on Drive and link it from the experiment README.
+Any other file (an own-format spreadsheet, a Word log, a PDF) is kept with a warning, *not in a template format*: fine early in the project, but not read into the tables. Photos and videos are errors: they go on Drive.
 
 ```{r layout}
 inv <- list_data_files(root)
 MAX_MB <- 50
+# Early in the project, data not in a template format are welcome: kept as uploaded, not read into the tables yet
+FREE_MSG <- paste("Not in a template format, so it is kept as uploaded (that's fine for now) but not read into the shared tables or the data report.",
+                  "If you can, use the template for this folder next time (docs/data_types.md)")
 for (i in seq_len(nrow(inv))) {
   p <- inv$path[i]; st <- inv$stage[i]; dep <- inv$depth[i]; f <- inv$file[i]
   if (f == "README.md" && dep %in% 1:3) next
@@ -274,7 +277,7 @@ for (i in seq_len(nrow(inv))) {
     t <- inv$table[i]
     if (t %in% never_tables) { err(p, paste0("'", t, "' is Restricted/Confidential and must never be committed")); next }
     if (t %in% registry_tables) { err(p, paste0("'", t, "' is a registry; edit metadata/", t, ".csv instead")); next }
-    if (!t %in% unlist(STREAMS)) { err(p, paste0("Unknown table '", t, "' (metadata/tables.csv)")); next }
+    if (!t %in% unlist(STREAMS)) { warn(p, FREE_MSG); next }   # named like a table but not one: a free-form file
     if (!t %in% STREAMS[[s]]) { err(p, paste0("'", t, "' belongs in raw/", names(STREAMS)[vapply(STREAMS, function(z) t %in% z, TRUE)][1], "/")); next }
     if (t == "sensor_deployments") { err(p, "sensor_deployments is built from the env workbook's Deployments tab; upload the workbook instead"); next }
     if (inv$file_experiment[i] != inv$experiment_dir[i]) err(p, paste0("Experiment ID in the file name (", inv$file_experiment[i], ") doesn't match its folder (", inv$experiment_dir[i], ")"))
@@ -289,21 +292,11 @@ for (i in seq_len(nrow(inv))) {
     if (sub("-.*", "", tr) != toupper(inv$node_dir[i])) err(p, paste0("Trial ", tr, " is another node's (trial IDs start with this folder's node)"))
     next
   }
-  if (s == "priming" && grepl("(?i)\\.(docx|xlsx|xls|csv)$", f, perl = TRUE)) {
-    err(p, paste0("Start the file name with the trial ID it belongs to, e.g. ", toupper(inv$node_dir[i]), "-PT002_", f,
-                  " (or, for the trial workbook, priming_", inv$experiment_dir[i], "_<trial_id>.xlsx)")); next
+  # anything else: photos and videos go on Drive; any other data file is fine for now, kept as uploaded
+  if (grepl("(?i)\\.(jpe?g|png|heic|gif|tiff?|bmp|mp4|mov|avi)$", f, perl = TRUE)) {
+    err(p, "Photos and videos go on Drive (link the folder from the README or the pull request), not GitHub"); next
   }
-  if (s == "priming" && grepl("(?i)\\.(doc|pdf|jpe?g|png|heic|tiff?)$", f, perl = TRUE)) {
-    err(p, if (grepl("(?i)\\.doc$", f, perl = TRUE)) "Old Word format (.doc): open it in Word and save it as .docx"
-           else "Scans and photos of notebook pages go on Drive (link the folder from the README). Type the records into the priming workbook or your daily log file"); next
-  }
-  if (s == "env" && grepl("(?i)\\.(hobo|dtf|xle|lev|bin|dat)$", f, perl = TRUE)) { err(p, "This is the logger program's own file, which can't be read. Export it as CSV (HOBOware: File > Export Table Data; HOBOconnect: Share > CSV) and upload that"); next }
-  if (grepl("(?i)\\.(csv|xlsx|xls)$", f, perl = TRUE) && s != "env") {
-    err(p, paste0("File name not recognised. Use the ", s, " workbook (", c(breeding = "breeding_<EXP>.xlsx", field = "field_<EXP>_<YYYYMMDD>.xlsx",
-              priming = "priming_<EXP>_<trial_id>.xlsx", sites = "sites_<EXP>_<YYYYMMDD>_v1.csv")[[s]],
-              ") or a standard table {table}_{EXPERIMENT_ID}_{YYYYMMDD}_v{n}.csv")); next
-  }
-  err(p, "Only the workbooks, standard tables, logger exports (env/) and daily records (priming/) belong in raw/. Put photos, PDFs and other files on Drive and link them from the README")
+  warn(p, FREE_MSG)
 }
 
 exp_dirs <- unique(inv[inv$depth >= 3, c("node_dir", "experiment_dir")])
@@ -336,7 +329,8 @@ for (i in seq_len(nrow(exps))) {
   }
   unused <- setdiff(b$loggers, b$loggers_used)
   for (f in unused) warn(file.path("data", exps$node_dir[i], exps$experiment_dir[i], "raw", "env", f),
-                         "Logger file not named in any env workbook's Deployments tab, so it was not read")
+                         paste("Not named on an env workbook's Deployments tab, so it is kept as uploaded but not read.",
+                               "Fine for now; to have a logger file read, add a row for it on the Deployments tab of the env template"))
 }
 knitr::kable(do.call(rbind, lapply(names(built), function(e) data.frame(experiment = e, tables = length(built[[e]]$tables),
              rows = sum(vapply(built[[e]]$tables, nrow, 0L)), reading_problems = nrow(built[[e]]$problems)))), row.names = FALSE)
@@ -700,8 +694,8 @@ mine <- if (length(changed)) {
 repo <- Sys.getenv("GITHUB_REPOSITORY", ""); sha <- Sys.getenv("HEAD_SHA", Sys.getenv("GITHUB_SHA", ""))
 server <- Sys.getenv("GITHUB_SERVER_URL", "https://github.com")
 run_url <- if (nzchar(repo)) sprintf("%s/%s/actions/runs/%s", server, repo, Sys.getenv("GITHUB_RUN_ID")) else ""
-guide <- if (nzchar(repo)) sprintf("%s/%s/blob/main/docs/upload_guide.md#if-the-robot-finds-a-problem", server, repo) else "docs/upload_guide.md#if-the-robot-finds-a-problem"
-fix_link <- if (nzchar(repo)) sprintf("%s/%s/blob/main/docs/upload_guide.md#add-or-replace-a-file-in-your-upload", server, repo) else "docs/upload_guide.md#add-or-replace-a-file-in-your-upload"
+guide <- if (nzchar(repo)) sprintf("%s/%s/blob/main/docs/upload_guide.md#5-if-the-robot-finds-a-problem", server, repo) else "docs/upload_guide.md#5-if-the-robot-finds-a-problem"
+fix_link <- if (nzchar(repo)) sprintf("%s/%s/blob/main/docs/upload_guide.md#5-if-the-robot-finds-a-problem", server, repo) else "docs/upload_guide.md#5-if-the-robot-finds-a-problem"
 esc <- function(s) gsub("\n", " ", gsub("|", "\\|", s, fixed = TRUE))
 where_cell <- function(i) {
   f <- issues$file[i]; tab <- if (grepl("::", f)) sub("^.*::", "", f) else NA; p <- sub("::[^/]*$", "", f)
