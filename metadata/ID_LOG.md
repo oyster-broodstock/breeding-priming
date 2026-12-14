@@ -57,8 +57,6 @@ Sensors (`metadata/sensors.csv`):
 |Families         |C1-VIMS-Fnnn         |      4|C1-VIMS-F004         |C1-VIMS-F005         |
 |Units (per site) |C1-VIMS-ATL-HUN-Unnn |      8|C1-VIMS-ATL-HUN-U016 |C1-VIMS-ATL-HUN-U017 |
 |Units (per site) |C1-VIMS-ATL-YRK-Unnn |      8|C1-VIMS-ATL-YRK-U008 |C1-VIMS-ATL-YRK-U009 |
-|Priming trials   |VIMS-PTnnn           |      2|VIMS-PT002           |VIMS-PT003           |
-|Priming events   |VIMS-PEnnnn          |     10|VIMS-PE0010          |VIMS-PE0011          |
 
 Sensors (`metadata/sensors.csv`):
 
